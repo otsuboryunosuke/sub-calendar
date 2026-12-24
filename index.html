@@ -1260,6 +1260,104 @@
       font-weight: 800;
     }
     .rank-mini-icon svg { width: 12px; height: 12px; }
+
+    /* Photo Icon Styling (preserves badge overflow on .cal-sub-tile) */
+    .sub-photo-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      display: block;
+      pointer-events: none;
+    }
+    .sub-photo-img.is-contain {
+      object-fit: contain;
+      padding: 4px;
+    }
+    .cal-sub-tile.has-photo,
+    .sub-avatar.has-photo,
+    .rank-mini-icon.has-photo {
+      padding: 0;
+    }
+
+    /* Live Icon Preview & Photo Uploader inside Edit Sheet */
+    .icon-preview-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      margin: 4px 0 12px;
+    }
+    .icon-preview-tile {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+      box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.24);
+      overflow: hidden;
+      transition: background 160ms ease;
+    }
+    .icon-preview-tile svg {
+      width: 24px;
+      height: 24px;
+    }
+    .icon-preview-actions {
+      flex: 1;
+      min-width: 0;
+    }
+    .icon-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .btn-photo-pick {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 140ms var(--ease-out), background 140ms ease;
+    }
+    .btn-photo-pick:hover { background: var(--surface-hover); }
+    .btn-photo-pick:active { transform: scale(0.96); }
+    .btn-photo-clear {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(220, 38, 38, 0.11);
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 140ms var(--ease-out);
+    }
+    .btn-photo-clear:active { transform: scale(0.96); }
+    .icon-preview-hint {
+      font-size: 11px;
+      color: var(--ink-secondary);
+      line-height: 1.4;
+    }
     .rank-track {
       height: 7px;
       border-radius: 999px;
@@ -1878,7 +1976,23 @@
           </div>
         </div>
 
-        <div class="mini-heading">シンボルアイコン（選ぶと文字より優先表示）</div>
+        <div class="mini-heading">アイコン設定（写真・シンボル・文字）</div>
+        <div class="icon-preview-card">
+          <div id="iconPreviewTile" class="icon-preview-tile">S</div>
+          <div class="icon-preview-actions">
+            <div class="icon-btn-group">
+              <button id="btnPickPhoto" class="btn-photo-pick" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                <span>写真を選ぶ</span>
+              </button>
+              <button id="btnClearPhoto" class="btn-photo-clear" type="button" style="display:none;">写真を解除</button>
+              <input id="subPhotoInput" type="file" accept="image/*" style="display:none;" />
+            </div>
+            <div id="photoHintText" class="icon-preview-hint">スマホの写真やロゴ画像を自動で正方形・軽量化して同期します</div>
+          </div>
+        </div>
+
+        <div class="mini-heading">シンボルアイコン（タップで選択）</div>
         <div id="iconPickerGrid" class="icon-picker-grid"></div>
 
         <div class="mini-heading">ブランドカラー</div>
@@ -2092,6 +2206,7 @@
         cloudConfig: { url: '', token: '' },
         selectedColor: SWATCHES[0],
         selectedIconKey: '',
+        selectedPhotoDataUrl: '',
         deleteArmed: false,
         syncStatus: 'local'
       };
@@ -2185,14 +2300,130 @@
         return EXTRA_CAT_COLORS[Math.abs(hash) % EXTRA_CAT_COLORS.length];
       }
 
+      function isSafePhotoDataUrl(str) {
+        return /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(str || ''));
+      }
+
       function renderSubGlyphHtml(sub) {
         const g = String(sub.glyph || '');
+        if (isSafePhotoDataUrl(g)) {
+          const isTransparentFormat = g.startsWith('data:image/png') || g.startsWith('data:image/webp');
+          return `<img class="sub-photo-img${isTransparentFormat ? '' : ''}" src="${g}" alt="" />`;
+        }
         if (g.startsWith('icon:')) {
           const key = g.slice(5);
           if (ICONS[key]) return ICONS[key];
         }
         if (g.trim()) return escapeHtml(g.trim().slice(0, 2));
         return escapeHtml(String(sub.name || 'S').slice(0, 2));
+      }
+
+      /**
+       * Resize & center-crop any selected photo/logo into a compact Data URL
+       * guaranteed to fit safely inside a Google Sheets cell (< 50,000 chars).
+       */
+      function compressImageToDataUrl(file) {
+        const MAX_CHARS = 28000; // Safe margin well below Google Sheets 50,000 char/cell limit
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('画像として読み込めませんでした'));
+            img.onload = () => {
+              try {
+                const srcW = img.naturalWidth || img.width;
+                const srcH = img.naturalHeight || img.height;
+                if (!srcW || !srcH) throw new Error('画像サイズが不正です');
+
+                // Check transparency on a small probe canvas
+                const probeSize = 64;
+                const probeCanvas = document.createElement('canvas');
+                probeCanvas.width = probeSize;
+                probeCanvas.height = probeSize;
+                const pCtx = probeCanvas.getContext('2d');
+                pCtx.clearRect(0, 0, probeSize, probeSize);
+                pCtx.drawImage(img, 0, 0, probeSize, probeSize);
+                const px = pCtx.getImageData(0, 0, probeSize, probeSize).data;
+                let hasAlpha = false;
+                for (let i = 3; i < px.length; i += 4) {
+                  if (px[i] < 245) { hasAlpha = true; break; }
+                }
+
+                const renderSquare = (dim, useContain, bgFill) => {
+                  const canvas = document.createElement('canvas');
+                  canvas.width = dim;
+                  canvas.height = dim;
+                  const ctx = canvas.getContext('2d');
+                  ctx.imageSmoothingEnabled = true;
+                  ctx.imageSmoothingQuality = 'high';
+
+                  if (bgFill) {
+                    ctx.fillStyle = bgFill;
+                    ctx.fillRect(0, 0, dim, dim);
+                  } else {
+                    ctx.clearRect(0, 0, dim, dim);
+                  }
+
+                  if (useContain) {
+                    // Keep transparent logo intact with slight breathing margin
+                    const pad = Math.round(dim * 0.10);
+                    const avail = dim - pad * 2;
+                    const ratio = Math.min(avail / srcW, avail / srcH);
+                    const dw = srcW * ratio;
+                    const dh = srcH * ratio;
+                    ctx.drawImage(img, (dim - dw) / 2, (dim - dh) / 2, dw, dh);
+                  } else {
+                    // Center-crop photo to crisp square
+                    const side = Math.min(srcW, srcH);
+                    const sx = (srcW - side) / 2;
+                    const sy = (srcH - side) / 2;
+                    ctx.drawImage(img, sx, sy, side, side, 0, 0, dim, dim);
+                  }
+                  return canvas;
+                };
+
+                // Strategy A: Transparent logo image (try WebP -> PNG -> JPEG fallback)
+                if (hasAlpha) {
+                  const sizes = [128, 96, 72];
+                  for (const dim of sizes) {
+                    const c = renderSquare(dim, true, null);
+                    const webp = c.toDataURL('image/webp', 0.82);
+                    if (webp.startsWith('data:image/webp') && webp.length <= MAX_CHARS) {
+                      return resolve({ dataUrl: webp, dim, kb: Math.round(webp.length * 0.75 / 1024 * 10) / 10 });
+                    }
+                    const png = c.toDataURL('image/png');
+                    if (png.length <= MAX_CHARS) {
+                      return resolve({ dataUrl: png, dim, kb: Math.round(png.length * 0.75 / 1024 * 10) / 10 });
+                    }
+                  }
+                }
+
+                // Strategy B: Standard photo (center-crop square JPEG, stepped quality/size)
+                const attempts = [
+                  { dim: 128, q: 0.82 },
+                  { dim: 128, q: 0.70 },
+                  { dim: 112, q: 0.68 },
+                  { dim: 96, q: 0.65 },
+                  { dim: 80, q: 0.58 },
+                  { dim: 64, q: 0.55 }
+                ];
+                for (const a of attempts) {
+                  const c = renderSquare(a.dim, false, '#FFFFFF');
+                  const jpg = c.toDataURL('image/jpeg', a.q);
+                  if (jpg.length <= MAX_CHARS) {
+                    return resolve({ dataUrl: jpg, dim: a.dim, kb: Math.round(jpg.length * 0.75 / 1024 * 10) / 10 });
+                  }
+                }
+                reject(new Error('画像の圧縮サイズが上限を超えました。別の画像をお試しください。'));
+              } catch (err) {
+                reject(err);
+              }
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
       }
 
       function applyTheme(theme) {
@@ -2959,6 +3190,31 @@
       function openSheet(id) { document.getElementById(id).classList.add('open'); }
       function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
 
+      function renderIconPreview() {
+        const tile = document.getElementById('iconPreviewTile');
+        const clearBtn = document.getElementById('btnClearPhoto');
+        const hintEl = document.getElementById('photoHintText');
+        const nameVal = (document.getElementById('subName').value || '').trim();
+        const glyphVal = (document.getElementById('subGlyph').value || '').trim();
+
+        tile.style.background = state.selectedColor || SWATCHES[0];
+
+        if (state.selectedPhotoDataUrl && isSafePhotoDataUrl(state.selectedPhotoDataUrl)) {
+          tile.innerHTML = `<img class="sub-photo-img" src="${state.selectedPhotoDataUrl}" alt="" />`;
+          clearBtn.style.display = 'inline-flex';
+          const kb = Math.max(1, Math.round(state.selectedPhotoDataUrl.length * 0.75 / 1024));
+          hintEl.textContent = `写真アイコン設定中（約${kb}KB・クラウド同期対応）`;
+        } else {
+          clearBtn.style.display = 'none';
+          hintEl.textContent = 'スマホの写真やロゴ画像を自動で正方形・軽量化して同期します';
+          if (state.selectedIconKey && ICONS[state.selectedIconKey]) {
+            tile.innerHTML = ICONS[state.selectedIconKey];
+          } else {
+            tile.textContent = (glyphVal || nameVal || 'S').slice(0, 2);
+          }
+        }
+      }
+
       function renderSwatches() {
         const row = document.getElementById('swatchRow');
         row.innerHTML = '';
@@ -2967,7 +3223,11 @@
           btn.type = 'button';
           btn.className = 'swatch' + (state.selectedColor === hex ? ' active' : '');
           btn.style.background = hex;
-          btn.addEventListener('click', () => { state.selectedColor = hex; renderSwatches(); });
+          btn.addEventListener('click', () => {
+            state.selectedColor = hex;
+            renderSwatches();
+            renderIconPreview();
+          });
           row.appendChild(btn);
         });
       }
@@ -2984,8 +3244,12 @@
           btn.innerHTML = svgHtml;
           btn.addEventListener('click', () => {
             state.selectedIconKey = (state.selectedIconKey === key) ? '' : key;
-            if (state.selectedIconKey) document.getElementById('subGlyph').value = '';
+            if (state.selectedIconKey) {
+              state.selectedPhotoDataUrl = '';
+              document.getElementById('subGlyph').value = '';
+            }
             renderIconPicker();
+            renderIconPreview();
           });
           grid.appendChild(btn);
         });
@@ -3015,6 +3279,7 @@
             document.getElementById('subName').value = p.name;
             document.getElementById('subPrice').value = state.settings.currency === 'USD' ? p.usd : p.price;
             populateCategorySelect(p.category);
+            state.selectedPhotoDataUrl = '';
             if (p.glyph.startsWith('icon:')) {
               state.selectedIconKey = p.glyph.slice(5);
               document.getElementById('subGlyph').value = '';
@@ -3025,6 +3290,7 @@
             state.selectedColor = p.color;
             renderIconPicker();
             renderSwatches();
+            renderIconPreview();
           });
           strip.appendChild(btn);
         });
@@ -3046,10 +3312,16 @@
           document.getElementById('subStartMonth').value = String(sub.startMonth || (state.month + 1));
           populateCategorySelect(sub.category || 'その他');
           const g = String(sub.glyph || '');
-          if (g.startsWith('icon:')) {
+          if (isSafePhotoDataUrl(g)) {
+            state.selectedPhotoDataUrl = g;
+            state.selectedIconKey = '';
+            document.getElementById('subGlyph').value = '';
+          } else if (g.startsWith('icon:')) {
+            state.selectedPhotoDataUrl = '';
             state.selectedIconKey = g.slice(5);
             document.getElementById('subGlyph').value = '';
           } else {
+            state.selectedPhotoDataUrl = '';
             state.selectedIconKey = '';
             document.getElementById('subGlyph').value = g;
           }
@@ -3069,6 +3341,7 @@
           delBtn.style.display = 'none';
           state.selectedColor = SWATCHES[0];
           state.selectedIconKey = '';
+          state.selectedPhotoDataUrl = '';
         }
 
         document.getElementById('startMonthField').style.display =
@@ -3076,6 +3349,7 @@
         renderIconPicker();
         renderSwatches();
         renderPresets();
+        renderIconPreview();
         openSheet('editSheet');
       }
 
@@ -3256,10 +3530,47 @@
           document.getElementById('startMonthField').style.display = e.target.value === 'yearly' ? 'block' : 'none';
         });
 
+        document.getElementById('subName').addEventListener('input', () => {
+          renderIconPreview();
+        });
+
         document.getElementById('subGlyph').addEventListener('input', (e) => {
           if (e.target.value.trim()) {
             state.selectedIconKey = '';
+            state.selectedPhotoDataUrl = '';
             renderIconPicker();
+          }
+          renderIconPreview();
+        });
+
+        document.getElementById('btnPickPhoto').addEventListener('click', () => {
+          document.getElementById('subPhotoInput').click();
+        });
+
+        document.getElementById('btnClearPhoto').addEventListener('click', () => {
+          state.selectedPhotoDataUrl = '';
+          renderIconPreview();
+          showToast('写真アイコンを解除しました');
+        });
+
+        document.getElementById('subPhotoInput').addEventListener('change', async (e) => {
+          const file = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (!file) return;
+          if (!file.type.startsWith('image/')) {
+            showToast('画像ファイル（JPG / PNG / WebP等）を選んでください', true);
+            return;
+          }
+          try {
+            const result = await compressImageToDataUrl(file);
+            state.selectedPhotoDataUrl = result.dataUrl;
+            state.selectedIconKey = '';
+            document.getElementById('subGlyph').value = '';
+            renderIconPicker();
+            renderIconPreview();
+            showToast(`写真をセットしました（${result.dim}px / 約${result.kb}KB）`);
+          } catch (err) {
+            showToast(err.message || '写真の読み込みに失敗しました', true);
           }
         });
 
@@ -3289,9 +3600,11 @@
 
           const existingId = document.getElementById('subId').value;
           const customGlyph = document.getElementById('subGlyph').value.trim();
-          const finalGlyph = state.selectedIconKey
-            ? ('icon:' + state.selectedIconKey)
-            : (customGlyph || name.slice(0, 2)).slice(0, 2);
+          const finalGlyph = (state.selectedPhotoDataUrl && isSafePhotoDataUrl(state.selectedPhotoDataUrl))
+            ? state.selectedPhotoDataUrl
+            : (state.selectedIconKey
+                ? ('icon:' + state.selectedIconKey)
+                : (customGlyph || name.slice(0, 2)).slice(0, 2));
 
           const record = {
             id: existingId || ('sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
