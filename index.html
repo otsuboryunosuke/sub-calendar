@@ -33,11 +33,16 @@
       --ring-grad: linear-gradient(90deg, #B4B6C0 0%, #F5F6F8 38%, #8A8C96 78%, #D4D6DE 100%);
       --paper-stack-1: #FFFFFF;
       --paper-stack-2: #F7F8FA;
+      --scrim: rgba(20, 20, 23, 0.12);
+      --scrim-modal: rgba(10, 10, 14, 0.42);
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-      --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+      --ease-spring: cubic-bezier(0.34, 1.38, 0.64, 1);
       --radius-card: 24px;
       --shadow-card: 0 18px 40px -18px rgba(20, 20, 23, 0.14), 0 2px 6px rgba(20, 20, 23, 0.04);
       --shadow-soft: 0 6px 18px -8px rgba(20, 20, 23, 0.11);
+      --shadow-popover: 0 20px 44px -10px rgba(20, 20, 23, 0.20), 0 4px 12px rgba(20, 20, 23, 0.06);
+      --tabbar-h: 64px;
+      --sidebar-w: 232px;
     }
 
     html[data-theme="dark"] {
@@ -55,8 +60,11 @@
       --ring-grad: linear-gradient(90deg, #52525E 0%, #C4C6D0 38%, #3B3B45 78%, #858794 100%);
       --paper-stack-1: #18181D;
       --paper-stack-2: #151519;
+      --scrim: rgba(0, 0, 0, 0.44);
+      --scrim-modal: rgba(0, 0, 0, 0.64);
       --shadow-card: 0 22px 46px -18px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.32);
       --shadow-soft: 0 8px 20px -8px rgba(0, 0, 0, 0.48);
+      --shadow-popover: 0 24px 52px -12px rgba(0, 0, 0, 0.72), 0 4px 14px rgba(0, 0, 0, 0.42);
     }
 
     * {
@@ -76,7 +84,9 @@
       transition: background 220ms ease, color 220ms ease;
     }
 
-    /* Pull-to-refresh indicator */
+    /* ==========================================
+       1. Notifications & Status Feedback
+       ========================================== */
     .ptr-indicator {
       position: fixed;
       top: calc(env(safe-area-inset-top, 0px) + 12px);
@@ -103,21 +113,22 @@
       transform: translate(-50%, 0);
     }
 
-    /* Toast notification */
+    /* Toast with optional Undo Action */
     .toast-wrap {
       position: fixed;
       top: calc(env(safe-area-inset-top, 0px) + 14px);
       left: 50%;
       transform: translateX(-50%);
-      z-index: 120;
+      z-index: 150;
       pointer-events: none;
-      width: min(92vw, 380px);
+      width: min(92vw, 410px);
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 8px;
     }
     .toast {
+      pointer-events: auto;
       background: var(--ink);
       color: var(--accent-inv);
       padding: 10px 16px;
@@ -126,7 +137,7 @@
       font-weight: 500;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
       transform: translateY(-20px) scale(0.96);
       opacity: 0;
@@ -140,18 +151,271 @@
       background: var(--danger);
       color: #FFFFFF;
     }
+    .toast-undo-btn {
+      border: none;
+      background: rgba(255, 255, 255, 0.18);
+      color: inherit;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 150ms ease, transform 140ms var(--ease-out);
+    }
+    html[data-theme="dark"] .toast:not(.error) .toast-undo-btn {
+      background: rgba(20, 20, 23, 0.14);
+    }
+    .toast-undo-btn:active { transform: scale(0.94); }
 
-    /* Main App Shell */
+    /* Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 140;
+      background: rgba(17, 17, 20, 0.26);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+    .loading-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .loading-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 16px 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-popover);
+    }
+
+    /* Skeleton Screen Shimmer */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-row {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .skel-block {
+      background: linear-gradient(90deg, var(--surface-subtle) 25%, var(--line) 50%, var(--surface-subtle) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s ease-in-out infinite;
+      border-radius: 8px;
+    }
+    .skel-avatar { width: 42px; height: 42px; border-radius: 13px; flex-shrink: 0; }
+    .skel-lines { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+    .skel-l1 { height: 13px; width: 48%; }
+    .skel-l2 { height: 10px; width: 32%; }
+    .skel-price { height: 15px; width: 58px; }
+
+    /* ==========================================
+       2. Responsive Navigation Shell
+          Mobile: Top Bar + Bottom Tab Bar
+          Desktop (>=920px): Sidebar + Split View
+       ========================================== */
+    .layout-frame {
+      min-height: 100dvh;
+    }
+
+    /* Desktop Sidebar (Hidden on Mobile) */
+    .desktop-sidebar {
+      display: none;
+    }
+
     .app-shell {
       max-width: 460px;
       margin: 0 auto;
-      padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px calc(env(safe-area-inset-bottom, 0px) + 96px);
+      padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px calc(env(safe-area-inset-bottom, 0px) + var(--tabbar-h) + 26px);
     }
 
+    /* Mobile Top Bar */
+    .top-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .top-left { display: flex; align-items: center; gap: 8px; }
+    .top-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      text-align: center;
+      margin: 0;
+    }
+    .top-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+
+    /* Mobile Bottom Tab Bar */
+    .mobile-tabbar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--line);
+      padding: 6px 12px calc(env(safe-area-inset-bottom, 0px) + 8px);
+      display: grid;
+      grid-template-columns: 1fr 1fr auto 1fr;
+      align-items: center;
+      gap: 4px;
+    }
+    html[data-theme="dark"] .mobile-tabbar {
+      background: rgba(24, 24, 29, 0.88);
+    }
+    .tab-item {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 5px 4px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: color 160ms ease, transform 140ms var(--ease-out);
+    }
+    .tab-item:active { transform: scale(0.92); }
+    .tab-item.active { color: var(--ink); }
+    .tab-add-btn {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--ink);
+      color: var(--accent-inv);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.34);
+      transition: transform 150ms var(--ease-spring);
+    }
+    .tab-add-btn:active { transform: scale(0.92); }
+
     @media (min-width: 920px) {
+      .layout-frame {
+        display: grid;
+        grid-template-columns: var(--sidebar-w) 1fr;
+        min-height: 100dvh;
+      }
+      .desktop-sidebar {
+        display: flex;
+        flex-direction: column;
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        background: var(--surface);
+        border-right: 1px solid var(--line);
+        padding: 26px 16px 20px;
+        gap: 6px;
+      }
+      .sb-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 10px 18px;
+      }
+      .sb-brand-mark {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        overflow: hidden;
+        flex-shrink: 0;
+        background: #141417;
+      }
+      .sb-brand-mark img { width: 100%; height: 100%; display: block; }
+      .sb-brand-name {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      .sb-primary-btn {
+        height: 42px;
+        border-radius: 13px;
+        border: none;
+        background: var(--ink);
+        color: var(--accent-inv);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        cursor: pointer;
+        margin-bottom: 14px;
+        transition: transform 150ms var(--ease-out), opacity 150ms ease;
+      }
+      .sb-primary-btn:hover { opacity: 0.92; }
+      .sb-primary-btn:active { transform: scale(0.97); }
+      .sb-nav-btn {
+        height: 40px;
+        padding: 0 12px;
+        border-radius: 12px;
+        border: none;
+        background: transparent;
+        color: var(--ink-secondary);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        text-align: left;
+        transition: background 150ms ease, color 150ms ease;
+      }
+      .sb-nav-btn:hover { background: var(--surface-subtle); color: var(--ink); }
+      .sb-nav-btn.active {
+        background: var(--surface-subtle);
+        color: var(--ink);
+        font-weight: 700;
+      }
+      .sb-footer {
+        margin-top: auto;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .top-bar { display: none; }
+      .mobile-tabbar { display: none; }
+
       .app-shell {
-        max-width: 1000px;
-        padding: 32px 32px 64px;
+        max-width: 1040px;
+        width: 100%;
+        padding: 32px 36px 56px;
       }
       .workspace-grid {
         display: grid;
@@ -165,39 +429,7 @@
         gap: 20px;
         align-items: start;
       }
-      .analytics-full {
-        grid-column: 1 / -1;
-      }
-      .fab-add {
-        right: 36px !important;
-        bottom: 36px !important;
-      }
-    }
-
-    /* Top Bar */
-    .top-bar {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .top-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .top-title {
-      font-size: 16px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      text-align: center;
-      margin: 0;
-    }
-    .top-right {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
+      .analytics-full { grid-column: 1 / -1; }
     }
 
     .icon-btn {
@@ -213,13 +445,8 @@
       cursor: pointer;
       transition: transform 150ms var(--ease-out), background 150ms ease, border-color 150ms ease;
     }
-    .icon-btn:hover {
-      background: var(--surface-hover);
-      border-color: var(--line-strong);
-    }
-    .icon-btn:active {
-      transform: scale(0.92);
-    }
+    .icon-btn:hover { background: var(--surface-hover); border-color: var(--line-strong); }
+    .icon-btn:active { transform: scale(0.92); }
 
     /* Sync status pill */
     .sync-pill {
@@ -238,22 +465,10 @@
       transition: transform 150ms var(--ease-out), border-color 180ms ease, color 180ms ease;
     }
     .sync-pill:active { transform: scale(0.95); }
-    .sync-pill.synced {
-      color: var(--ok);
-      border-color: rgba(22, 163, 74, 0.28);
-    }
+    .sync-pill.synced { color: var(--ok); border-color: rgba(22, 163, 74, 0.28); }
     .sync-pill.syncing { color: var(--ink); }
-    .sync-pill.offline {
-      color: var(--warn);
-      border-color: rgba(217, 119, 6, 0.30);
-    }
-    .sync-icon {
-      width: 14px;
-      height: 14px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .sync-pill.offline { color: var(--warn); border-color: rgba(217, 119, 6, 0.30); }
+    .sync-icon { width: 14px; height: 14px; display: inline-flex; align-items: center; justify-content: center; }
     .spinner {
       width: 13px;
       height: 13px;
@@ -270,77 +485,20 @@
     }
     @keyframes drawCheck { to { stroke-dashoffset: 0; } }
 
-    /* View Segmented Switch (Calendar / Analytics) */
-    .seg-wrap {
-      display: flex;
-      justify-content: center;
-      margin-bottom: 18px;
-    }
-    .seg-control {
-      position: relative;
-      display: inline-grid;
-      grid-template-columns: 1fr 1fr;
-      background: rgba(20, 20, 23, 0.06);
-      padding: 3px;
-      border-radius: 12px;
-      width: 244px;
-    }
-    html[data-theme="dark"] .seg-control {
-      background: rgba(255, 255, 255, 0.07);
-    }
-    .seg-thumb {
-      position: absolute;
-      top: 3px;
-      left: 3px;
-      width: calc(50% - 3px);
-      height: calc(100% - 6px);
-      background: var(--surface);
-      border-radius: 9px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      transition: transform 220ms var(--ease-out);
-      pointer-events: none;
-    }
-    .seg-control[data-active="analytics"] .seg-thumb {
-      transform: translateX(100%);
-    }
-    .seg-btn {
-      position: relative;
-      z-index: 1;
-      border: none;
-      background: transparent;
-      height: 32px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink-secondary);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: color 180ms ease;
-    }
-    .seg-btn.active {
-      color: var(--ink);
-    }
-
     /* Views */
-    .view-panel {
-      display: none;
-      animation: fadeSlideIn 220ms var(--ease-out);
-    }
-    .view-panel.active {
-      display: block;
-    }
+    .view-panel { display: none; animation: fadeSlideIn 200ms var(--ease-out); }
+    .view-panel.active { display: block; }
     @keyframes fadeSlideIn {
-      from { opacity: 0; transform: translateY(6px); }
+      from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Total Odometer Header */
+    /* ==========================================
+       3. Hero Total Odometer
+       ========================================== */
     .hero-total {
       text-align: center;
-      margin: 4px 0 22px;
+      margin: 4px 0 20px;
     }
     .odometer {
       display: inline-flex;
@@ -355,30 +513,11 @@
       height: 50px;
       overflow: hidden;
     }
-    .odo-char {
-      display: inline-block;
-      height: 50px;
-      line-height: 50px;
-    }
-    .odo-digit-slot {
-      display: inline-block;
-      height: 50px;
-      overflow: hidden;
-      position: relative;
-      width: 0.61em;
-    }
-    .odo-strip {
-      display: flex;
-      flex-direction: column;
-      transition: transform 300ms var(--ease-out);
-      will-change: transform;
-    }
-    .odo-strip span {
-      height: 50px;
-      line-height: 50px;
-      text-align: center;
-      display: block;
-    }
+    .odo-char { display: inline-block; height: 50px; line-height: 50px; }
+    .odo-digit-slot { display: inline-block; height: 50px; overflow: hidden; position: relative; width: 0.61em; }
+    .odo-strip { display: flex; flex-direction: column; transition: transform 280ms var(--ease-out); will-change: transform; }
+    .odo-strip span { height: 50px; line-height: 50px; text-align: center; display: block; }
+
     .hero-sub-btn {
       margin-top: 6px;
       font-family: inherit;
@@ -395,9 +534,7 @@
       cursor: pointer;
       transition: background 150ms ease;
     }
-    .hero-sub-btn:hover {
-      background: var(--line);
-    }
+    .hero-sub-btn:hover { background: var(--line); }
     .hero-sub-pill {
       background: var(--line);
       padding: 2px 8px;
@@ -406,22 +543,9 @@
       font-weight: 600;
       color: var(--ink-secondary);
     }
-    .month-progress-wrap {
-      max-width: 220px;
-      margin: 8px auto 0;
-    }
-    .month-progress-track {
-      height: 4px;
-      border-radius: 999px;
-      background: var(--line);
-      overflow: hidden;
-    }
-    .month-progress-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--ink);
-      transition: width 280ms var(--ease-out);
-    }
+    .month-progress-wrap { max-width: 220px; margin: 8px auto 0; }
+    .month-progress-track { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; }
+    .month-progress-fill { height: 100%; border-radius: 999px; background: var(--ink); transition: width 280ms var(--ease-out); }
     .month-progress-meta {
       display: flex;
       justify-content: space-between;
@@ -431,11 +555,15 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Spiral Flip Calendar Card */
+    /* ==========================================
+       4. Silky-Smooth GPU Spiral Flip Calendar
+          + Fixed 6-Row Layout (Zero Height Jump)
+          + Video-Style Anchored Day Popover
+       ========================================== */
     .calendar-stage {
       position: relative;
       padding-top: 14px;
-      perspective: 1400px;
+      perspective: 1450px;
       user-select: none;
       touch-action: pan-y;
     }
@@ -474,7 +602,7 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      z-index: 20;
+      z-index: 25;
       pointer-events: none;
     }
     .spiral-ring {
@@ -504,44 +632,52 @@
       border-radius: var(--radius-card);
       transform-style: preserve-3d;
     }
+
     .calendar-page {
       background: var(--surface);
       border-radius: var(--radius-card);
       border: 1px solid var(--line);
       box-shadow: var(--shadow-card);
-      padding: 26px 18px 20px;
+      padding: 26px 16px 18px;
       position: relative;
       transform-origin: top center;
       backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       will-change: transform, opacity;
+      transform: translate3d(0, 0, 0);
     }
-    .calendar-page.flip-overlay {
+
+    /* GPU-only lighting veil during page flip (no expensive box-shadow animation) */
+    .page-shade {
       position: absolute;
       inset: 0;
-      z-index: 15;
+      border-radius: inherit;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.03) 45%, rgba(0, 0, 0, 0) 100%);
+      opacity: 0;
       pointer-events: none;
+      z-index: 8;
+      will-change: opacity;
     }
-    .calendar-page.flip-out-next {
-      animation: flipUpOut 330ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+
+    /* Persistent reusable flip overlay layer */
+    .calendar-page.flip-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      pointer-events: none;
+      display: none;
+      overflow: hidden;
     }
-    .calendar-page.flip-in-prev {
-      animation: flipDownIn 330ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    @keyframes flipUpOut {
-      0% { transform: rotateX(0deg) translateY(0); opacity: 1; }
-      100% { transform: rotateX(82deg) translateY(-10px); opacity: 0; }
-    }
-    @keyframes flipDownIn {
-      0% { transform: rotateX(78deg) translateY(-10px); opacity: 0; }
-      100% { transform: rotateX(0deg) translateY(0); opacity: 1; }
+    .calendar-page.flip-layer.active {
+      display: block;
     }
 
     .cal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 14px;
-      padding: 0 4px;
+      margin-bottom: 12px;
+      padding: 0 6px;
     }
     .cal-month-label {
       font-size: 18px;
@@ -552,15 +688,8 @@
       gap: 6px;
       cursor: pointer;
     }
-    .cal-year {
-      color: var(--ink-muted);
-      font-weight: 500;
-    }
-    .cal-nav {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
+    .cal-year { color: var(--ink-muted); font-weight: 500; }
+    .cal-nav { display: flex; align-items: center; gap: 4px; }
     .cal-nav-btn {
       width: 32px;
       height: 32px;
@@ -572,10 +701,10 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 150ms ease, color 150ms ease, transform 140ms var(--ease-out);
+      transition: background 140ms ease, color 140ms ease, transform 130ms var(--ease-out);
     }
     .cal-nav-btn:hover { background: var(--surface-subtle); color: var(--ink); }
-    .cal-nav-btn:active { transform: scale(0.9); }
+    .cal-nav-btn:active { transform: scale(0.88); }
 
     .cal-weekdays {
       display: grid;
@@ -584,12 +713,18 @@
       font-size: 11px;
       font-weight: 600;
       color: var(--ink-muted);
-      margin-bottom: 8px;
+      margin-bottom: 6px;
+    }
+
+    /* Fixed 6-row grid guarantees zero vertical layout jump on month flip */
+    .cal-grid-wrap {
+      position: relative;
     }
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 5px 4px;
+      grid-template-rows: repeat(6, 1fr);
+      gap: 4px 3px;
     }
     .cal-cell {
       aspect-ratio: 1 / 1;
@@ -606,12 +741,12 @@
       border: none;
       background: transparent;
       padding: 0;
-      transition: transform 150ms var(--ease-out), background 150ms ease;
+      transition: transform 140ms var(--ease-out), background 140ms ease, opacity 180ms ease;
     }
     .cal-cell:hover { background: var(--surface-subtle); }
-    .cal-cell:active { transform: scale(0.92); }
-    .cal-cell.outside { color: var(--ink-muted); opacity: 0.35; pointer-events: none; }
-    .cal-cell.today:not(.has-sub) .day-num {
+    .cal-cell:active { transform: scale(0.91); }
+    .cal-cell.outside { color: var(--ink-muted); opacity: 0.34; pointer-events: none; }
+    .cal-cell.today:not(.has-sub):not(.popover-anchor) .day-num {
       width: 28px;
       height: 28px;
       border-radius: 50%;
@@ -622,14 +757,97 @@
       justify-content: center;
       font-weight: 700;
     }
-    .cal-cell.selected {
-      box-shadow: inset 0 0 0 2px var(--ink);
-    }
 
-    /* Subscription Tile inside Calendar Day */
-    .cal-sub-tile {
+    /* Active day pill when Day Popover is open (just like video_1.mp4 day 24!) */
+    .cal-cell.popover-anchor {
+      z-index: 36;
+      background: transparent !important;
+    }
+    .cal-cell.popover-anchor .anchor-pill {
       width: 34px;
       height: 34px;
+      border-radius: 11px;
+      background: var(--ink);
+      color: var(--accent-inv);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.36);
+      animation: pillPop 220ms var(--ease-spring);
+    }
+    @keyframes pillPop {
+      0% { transform: scale(0.78); }
+      100% { transform: scale(1); }
+    }
+
+    /* Dimming scrim inside calendar card when Day Breakdown Popover is active */
+    .cal-focus-scrim {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-card);
+      background: var(--scrim);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-out);
+    }
+    .calendar-page.has-popover .cal-focus-scrim {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Video-Style Stacked Icon Deck inside Calendar Day Cell */
+    .cal-sub-stack {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cal-sub-stack.is-past {
+      opacity: 0.44;
+      filter: grayscale(0.22);
+    }
+    .cal-stack-back {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      border: 1.5px solid var(--surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 800;
+      pointer-events: none;
+      transition: transform 180ms var(--ease-spring);
+    }
+    .cal-stack-back.layer-2 {
+      transform: translate(-5px, -3px) rotate(-7deg) scale(0.92);
+      z-index: 1;
+    }
+    .cal-stack-back.layer-3 {
+      transform: translate(5px, -2px) rotate(7deg) scale(0.88);
+      z-index: 0;
+    }
+    .cal-cell:hover .cal-stack-back.layer-2 {
+      transform: translate(-7px, -4px) rotate(-10deg) scale(0.94);
+    }
+    .cal-cell:hover .cal-stack-back.layer-3 {
+      transform: translate(7px, -3px) rotate(10deg) scale(0.90);
+    }
+
+    .cal-sub-tile {
+      position: relative;
+      z-index: 2;
+      width: 32px;
+      height: 32px;
       border-radius: 10px;
       display: flex;
       align-items: center;
@@ -639,24 +857,22 @@
       font-weight: 800;
       letter-spacing: -0.02em;
       box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.24);
-      position: relative;
       transition: transform 180ms var(--ease-spring);
     }
-    .cal-sub-tile svg {
-      width: 17px;
-      height: 17px;
+    .cal-sub-stack.is-multi .cal-sub-tile {
+      width: 30px;
+      height: 30px;
+      border: 1.5px solid var(--surface);
     }
-    .cal-cell:hover .cal-sub-tile {
-      transform: translateY(-1px) scale(1.04);
-    }
-    .cal-sub-tile.is-past {
-      opacity: 0.42;
-      filter: grayscale(0.25);
-    }
+    .cal-sub-tile svg,
+    .cal-stack-back svg { width: 15px; height: 15px; }
+    .cal-cell:hover .cal-sub-tile { transform: translateY(-1px) scale(1.05); }
+
     .cal-sub-day-corner {
       position: absolute;
-      top: -4px;
-      right: -4px;
+      top: -5px;
+      right: -5px;
+      z-index: 4;
       min-width: 15px;
       height: 15px;
       padding: 0 3px;
@@ -676,36 +892,169 @@
       color: var(--accent-inv);
       border-color: var(--ink);
     }
-    .cal-multi-dot {
+    .cal-multi-count {
       position: absolute;
-      bottom: -4px;
-      right: -4px;
-      min-width: 15px;
-      height: 15px;
-      padding: 0 3px;
+      bottom: -5px;
+      right: -5px;
+      z-index: 4;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
       border-radius: 999px;
       background: var(--ink);
       color: var(--accent-inv);
       font-size: 9px;
-      font-weight: 700;
+      font-weight: 800;
       display: flex;
       align-items: center;
       justify-content: center;
       border: 1.5px solid var(--surface);
+      line-height: 1;
     }
 
-    /* Right Column: Filters, Search & List */
+    /* Video-Style Floating Day Breakdown Popover inside Calendar */
+    .day-popover {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      z-index: 40;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow-popover);
+      padding: 13px 14px 10px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px) scale(0.95);
+      transition: transform 230ms var(--ease-spring), opacity 170ms ease;
+    }
+    .day-popover.pos-below {
+      transform: translateY(-8px) scale(0.95);
+    }
+    .day-popover.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .day-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 9px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    .day-pop-date {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .day-pop-total {
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .day-pop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 204px;
+      overflow-y: auto;
+    }
+    .day-pop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 6px;
+      border-radius: 11px;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 130ms ease, transform 120ms ease;
+    }
+    .day-pop-item:hover { background: var(--surface-subtle); }
+    .day-pop-item:active { transform: scale(0.98); }
+    .day-pop-item.paused { opacity: 0.48; }
+    .day-pop-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .day-pop-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .day-pop-icon svg { width: 14px; height: 14px; }
+    .day-pop-name {
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .day-pop-price {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .day-pop-foot {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .day-pop-add {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .day-pop-add:hover { background: var(--surface-subtle); color: var(--ink); }
+
+    /* ==========================================
+       5. Upcoming List (Video-Style Grouped Stack Accordion)
+       ========================================== */
     .section-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin: 26px 0 10px;
+      margin: 24px 0 10px;
       padding: 0 2px;
       gap: 8px;
     }
-    @media (min-width: 920px) {
-      .section-bar { margin-top: 0; }
-    }
+    @media (min-width: 920px) { .section-bar { margin-top: 0; } }
     .section-title {
       font-size: 16px;
       font-weight: 700;
@@ -715,19 +1064,6 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-    }
-    .filter-chip {
-      font-size: 11px;
-      font-weight: 600;
-      background: var(--ink);
-      color: var(--accent-inv);
-      padding: 3px 9px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      cursor: pointer;
-      border: none;
     }
     .sort-select {
       appearance: none;
@@ -744,24 +1080,9 @@
       background-position: right 2px center;
     }
 
-    /* Category Filter Strip & Search */
-    .toolbar-row {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .search-box {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .search-box svg {
-      position: absolute;
-      left: 12px;
-      color: var(--ink-muted);
-      pointer-events: none;
-    }
+    .toolbar-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    .search-box { position: relative; display: flex; align-items: center; }
+    .search-box svg { position: absolute; left: 12px; color: var(--ink-muted); pointer-events: none; }
     .search-input {
       width: 100%;
       height: 36px;
@@ -775,9 +1096,7 @@
       outline: none;
       transition: border-color 150ms ease;
     }
-    .search-input:focus {
-      border-color: var(--ink);
-    }
+    .search-input:focus { border-color: var(--ink); }
     .search-clear {
       position: absolute;
       right: 8px;
@@ -818,56 +1137,37 @@
       align-items: center;
       gap: 6px;
       cursor: pointer;
-      transition: transform 140ms var(--ease-out), background 150ms ease, color 150ms ease, border-color 150ms ease;
+      transition: transform 140ms var(--ease-out), background 150ms ease, color 150ms ease;
     }
     .cat-pill:active { transform: scale(0.95); }
-    .cat-pill.active {
-      background: var(--ink);
-      color: var(--accent-inv);
-      border-color: var(--ink);
-    }
-    .cat-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    .cat-pill.active .cat-dot {
-      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.5);
-    }
-    .cat-count {
-      font-size: 11px;
-      opacity: 0.72;
-      font-variant-numeric: tabular-nums;
-    }
+    .cat-pill.active { background: var(--ink); color: var(--accent-inv); border-color: var(--ink); }
+    .cat-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .cat-pill.active .cat-dot { box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
+    .cat-count { font-size: 11px; opacity: 0.72; font-variant-numeric: tabular-nums; }
 
-    /* Subscription List */
-    .sub-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .sub-row {
+    .sub-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .sub-row,
+    .sub-group-card {
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: 18px;
+      transition: box-shadow 180ms ease, transform 150ms var(--ease-out);
+    }
+    .sub-row {
       padding: 12px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       cursor: pointer;
-      transition: transform 150ms var(--ease-out), box-shadow 180ms ease, opacity 180ms ease;
     }
-    .sub-row:hover { box-shadow: var(--shadow-soft); }
+    .sub-row:hover,
+    .sub-group-card:hover { box-shadow: var(--shadow-soft); }
     .sub-row:active { transform: scale(0.985); }
     .sub-row.paused { opacity: 0.48; }
-    .sub-row-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-width: 0;
-    }
+
+    .sub-row-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .sub-avatar {
       width: 42px;
       height: 42px;
@@ -879,11 +1179,128 @@
       font-size: 14px;
       font-weight: 800;
       flex-shrink: 0;
+      overflow: hidden;
     }
-    .sub-avatar svg {
-      width: 20px;
-      height: 20px;
+    .sub-avatar svg { width: 20px; height: 20px; }
+
+    /* Grouped Multi-Sub Card (Video-style stacked mini-deck + Accordion) */
+    .sub-group-header {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
     }
+    .group-stack-avatar {
+      position: relative;
+      width: 44px;
+      height: 42px;
+      flex-shrink: 0;
+    }
+    .group-mini-tile {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1.5px solid var(--surface);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+      transition: transform 200ms var(--ease-spring);
+    }
+    .group-mini-tile svg { width: 14px; height: 14px; }
+    .group-mini-tile.idx-0 { top: 8px; left: 0; z-index: 3; }
+    .group-mini-tile.idx-1 { top: 4px; left: 9px; z-index: 2; transform: rotate(4deg); }
+    .group-mini-tile.idx-2 { top: 0; left: 16px; z-index: 1; transform: rotate(9deg) scale(0.94); }
+    .sub-group-card.expanded .group-mini-tile.idx-1 { transform: translateX(2px) rotate(6deg); }
+    .sub-group-card.expanded .group-mini-tile.idx-2 { transform: translateX(4px) rotate(12deg) scale(0.94); }
+
+    .group-chevron {
+      color: var(--ink-muted);
+      transition: transform 220ms var(--ease-out);
+      flex-shrink: 0;
+    }
+    .sub-group-card.expanded .group-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Silky CSS Grid Accordion for Grouped Day */
+    .sub-group-body-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 240ms var(--ease-out);
+    }
+    .sub-group-card.expanded .sub-group-body-wrap {
+      grid-template-rows: 1fr;
+    }
+    .sub-group-body {
+      overflow: hidden;
+    }
+    .sub-group-inner {
+      border-top: 1px solid var(--line);
+      padding: 6px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sub-group-child {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 140ms ease;
+    }
+    .sub-group-child:hover { background: var(--surface-subtle); }
+    .sub-group-child.paused { opacity: 0.48; }
+    .sub-group-child-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .sub-group-child-icon svg { width: 15px; height: 15px; }
+    .sub-group-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 4px 6px 2px;
+    }
+    .micro-link-btn {
+      border: none;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .micro-link-btn:hover { background: var(--line); color: var(--ink); }
+
     .sub-info { min-width: 0; }
     .sub-name {
       font-size: 14px;
@@ -925,6 +1342,9 @@
       color: var(--ink-secondary);
     }
     .sub-price-col {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       text-align: right;
       flex-shrink: 0;
     }
@@ -935,47 +1355,49 @@
       letter-spacing: -0.02em;
       white-space: nowrap;
     }
-    .sub-price-sub {
-      font-size: 10px;
-      color: var(--ink-muted);
-      margin-top: 2px;
-    }
+    .sub-price-sub { font-size: 10px; color: var(--ink-muted); margin-top: 2px; }
 
-    .day-add-cta {
-      width: 100%;
-      margin-top: 8px;
-      height: 40px;
-      border-radius: 14px;
-      border: 1px dashed var(--line-strong);
-      background: transparent;
-      color: var(--ink-secondary);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background 150ms ease, color 150ms ease;
-    }
-    .day-add-cta:hover {
-      background: var(--surface);
-      color: var(--ink);
-    }
-
+    /* Empty State with CTA */
     .empty-state {
       background: var(--surface);
       border: 1px dashed var(--line-strong);
       border-radius: 18px;
-      padding: 28px 16px;
+      padding: 28px 18px;
       text-align: center;
       color: var(--ink-secondary);
-      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .empty-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .empty-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .empty-desc { font-size: 12px; color: var(--ink-secondary); line-height: 1.5; max-width: 280px; }
+    .empty-cta {
+      margin-top: 4px;
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: none;
+      background: var(--ink);
+      color: var(--accent-inv);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
 
     /* ==========================================
-       Analytics & Graphs View
+       6. Analytics & Graphs View
        ========================================== */
     .kpi-strip {
       display: grid;
@@ -988,16 +1410,8 @@
       border: 1px solid var(--line);
       border-radius: 18px;
       padding: 14px 12px;
-      position: relative;
     }
-    .kpi-top {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-secondary);
-    }
+    .kpi-top { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--ink-secondary); }
     .kpi-num {
       font-size: 20px;
       font-weight: 800;
@@ -1022,55 +1436,16 @@
       margin-bottom: 16px;
       box-shadow: var(--shadow-soft);
     }
-    .chart-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-      gap: 8px;
-    }
-    .chart-title {
-      font-size: 14px;
-      font-weight: 700;
-      margin: 0;
-      letter-spacing: -0.01em;
-    }
-    .chart-hint {
-      font-size: 11px;
-      color: var(--ink-muted);
-    }
+    .chart-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
+    .chart-title { font-size: 14px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    .chart-hint { font-size: 11px; color: var(--ink-muted); }
 
-    /* Donut Chart Layout */
-    .donut-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 16px;
-    }
-    .donut-svg-box {
-      position: relative;
-      width: 196px;
-      height: 196px;
-      flex-shrink: 0;
-    }
-    .donut-svg {
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-    }
-    .donut-seg {
-      fill: none;
-      stroke-width: 24;
-      cursor: pointer;
-      transition: stroke-width 180ms var(--ease-out), opacity 180ms ease;
-    }
-    .donut-seg:hover,
-    .donut-seg.active {
-      stroke-width: 29;
-    }
-    .donut-seg.dimmed {
-      opacity: 0.28;
-    }
+    .donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .donut-svg-box { position: relative; width: 196px; height: 196px; flex-shrink: 0; }
+    .donut-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .donut-seg { fill: none; stroke-width: 24; cursor: pointer; transition: stroke-width 180ms var(--ease-out), opacity 180ms ease; }
+    .donut-seg:hover, .donut-seg.active { stroke-width: 29; }
+    .donut-seg.dimmed { opacity: 0.28; }
     .donut-center {
       position: absolute;
       inset: 0;
@@ -1082,70 +1457,17 @@
       text-align: center;
       padding: 0 28px;
     }
-    .donut-center-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-secondary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 120px;
-    }
-    .donut-center-val {
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      font-variant-numeric: tabular-nums;
-      margin-top: 2px;
-    }
-    .donut-center-sub {
-      font-size: 11px;
-      color: var(--ink-muted);
-      margin-top: 2px;
-    }
-    .legend-list {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .legend-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 10px;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: background 140ms ease, opacity 140ms ease;
-    }
-    .legend-row:hover,
-    .legend-row.active {
-      background: var(--surface-subtle);
-    }
+    .donut-center-label { font-size: 11px; font-weight: 600; color: var(--ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px; }
+    .donut-center-val { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .donut-center-sub { font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+    .legend-list { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+    .legend-row { display: flex; align-items: center; justify-content: space-between; padding: 7px 10px; border-radius: 12px; cursor: pointer; transition: background 140ms ease, opacity 140ms ease; }
+    .legend-row:hover, .legend-row.active { background: var(--surface-subtle); }
     .legend-row.dimmed { opacity: 0.45; }
-    .legend-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .legend-right {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      font-variant-numeric: tabular-nums;
-    }
-    .legend-pct {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      min-width: 34px;
-      text-align: right;
-    }
+    .legend-left { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .legend-right { display: flex; align-items: center; gap: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .legend-pct { font-size: 11px; font-weight: 600; color: var(--ink-muted); min-width: 34px; text-align: right; }
 
-    /* 12-Month Bar Chart */
     .bar-detail-banner {
       display: flex;
       align-items: center;
@@ -1156,15 +1478,11 @@
       margin-bottom: 14px;
       font-size: 12px;
     }
-    .bar-detail-main {
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
+    .bar-detail-main { font-weight: 700; font-variant-numeric: tabular-nums; }
     .bar-jump-btn {
-      border: none;
+      border: 1px solid var(--line);
       background: var(--surface);
       color: var(--ink);
-      border: 1px solid var(--line);
       border-radius: 8px;
       padding: 4px 9px;
       font-family: inherit;
@@ -1172,30 +1490,9 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .bar-chart-grid {
-      display: grid;
-      grid-template-columns: repeat(12, 1fr);
-      gap: 5px;
-      height: 156px;
-      align-items: end;
-      padding-top: 12px;
-    }
-    .bar-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      height: 100%;
-      justify-content: flex-end;
-      cursor: pointer;
-      gap: 6px;
-    }
-    .bar-track {
-      width: 100%;
-      flex: 1;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
+    .bar-chart-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; height: 156px; align-items: end; padding-top: 12px; }
+    .bar-col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; cursor: pointer; gap: 6px; }
+    .bar-track { width: 100%; flex: 1; display: flex; align-items: flex-end; justify-content: center; }
     .bar-fill {
       width: 100%;
       max-width: 24px;
@@ -1204,50 +1501,16 @@
       background: var(--line-strong);
       transition: height 280ms var(--ease-out), background 160ms ease, transform 150ms ease;
     }
-    .bar-col.current .bar-fill {
-      background: #2563EB;
-    }
-    .bar-col.selected .bar-fill {
-      background: var(--ink);
-      transform: scaleY(1.03);
-      transform-origin: bottom;
-    }
-    .bar-col.has-yearly .bar-fill {
-      box-shadow: inset 0 4px 0 #D97706;
-    }
-    .bar-label {
-      font-size: 10px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .bar-col.selected .bar-label,
-    .bar-col.current .bar-label {
-      color: var(--ink);
-    }
+    .bar-col.current .bar-fill { background: #2563EB; }
+    .bar-col.selected .bar-fill { background: var(--ink); transform: scaleY(1.03); transform-origin: bottom; }
+    .bar-col.has-yearly .bar-fill { box-shadow: inset 0 4px 0 #D97706; }
+    .bar-label { font-size: 10px; font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+    .bar-col.selected .bar-label, .bar-col.current .bar-label { color: var(--ink); }
 
-    /* Top Subscriptions Ranking */
-    .rank-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .rank-item {
-      cursor: pointer;
-    }
-    .rank-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 5px;
-    }
-    .rank-name {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .rank-list { display: flex; flex-direction: column; gap: 10px; }
+    .rank-item { cursor: pointer; }
+    .rank-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .rank-name { display: flex; align-items: center; gap: 8px; }
     .rank-mini-icon {
       width: 22px;
       height: 22px;
@@ -1258,10 +1521,13 @@
       color: #FFFFFF;
       font-size: 10px;
       font-weight: 800;
+      overflow: hidden;
     }
     .rank-mini-icon svg { width: 12px; height: 12px; }
+    .rank-track { height: 7px; border-radius: 999px; background: var(--surface-subtle); overflow: hidden; }
+    .rank-fill { height: 100%; border-radius: 999px; transition: width 300ms var(--ease-out); }
 
-    /* Photo Icon Styling (preserves badge overflow on .cal-sub-tile) */
+    /* Photo Icon Image */
     .sub-photo-img {
       width: 100%;
       height: 100%;
@@ -1270,136 +1536,14 @@
       display: block;
       pointer-events: none;
     }
-    .sub-photo-img.is-contain {
-      object-fit: contain;
-      padding: 4px;
-    }
-    .cal-sub-tile.has-photo,
-    .sub-avatar.has-photo,
-    .rank-mini-icon.has-photo {
-      padding: 0;
-    }
 
-    /* Live Icon Preview & Photo Uploader inside Edit Sheet */
-    .icon-preview-card {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 12px 14px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--line);
-      border-radius: 16px;
-      margin: 4px 0 12px;
-    }
-    .icon-preview-tile {
-      width: 52px;
-      height: 52px;
-      border-radius: 15px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #FFFFFF;
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      flex-shrink: 0;
-      box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.24);
-      overflow: hidden;
-      transition: background 160ms ease;
-    }
-    .icon-preview-tile svg {
-      width: 24px;
-      height: 24px;
-    }
-    .icon-preview-actions {
-      flex: 1;
-      min-width: 0;
-    }
-    .icon-btn-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 5px;
-    }
-    .btn-photo-pick {
-      height: 34px;
-      padding: 0 13px;
-      border-radius: 10px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: transform 140ms var(--ease-out), background 140ms ease;
-    }
-    .btn-photo-pick:hover { background: var(--surface-hover); }
-    .btn-photo-pick:active { transform: scale(0.96); }
-    .btn-photo-clear {
-      height: 34px;
-      padding: 0 11px;
-      border-radius: 10px;
-      border: none;
-      background: rgba(220, 38, 38, 0.11);
-      color: var(--danger);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 140ms var(--ease-out);
-    }
-    .btn-photo-clear:active { transform: scale(0.96); }
-    .icon-preview-hint {
-      font-size: 11px;
-      color: var(--ink-secondary);
-      line-height: 1.4;
-    }
-    .rank-track {
-      height: 7px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      overflow: hidden;
-    }
-    .rank-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 300ms var(--ease-out);
-    }
-
-    /* Floating Add Button */
-    .fab-add {
-      position: fixed;
-      right: 20px;
-      bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-      height: 52px;
-      padding: 0 20px;
-      border-radius: 999px;
-      border: none;
-      background: var(--ink);
-      color: var(--accent-inv);
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.36);
-      cursor: pointer;
-      z-index: 40;
-      transition: transform 160ms var(--ease-spring), box-shadow 180ms ease;
-    }
-    .fab-add:hover { transform: translateY(-2px); }
-    .fab-add:active { transform: scale(0.94); }
-
-    /* Bottom Sheet Modal */
+    /* ==========================================
+       7. Bottom Sheets, Modals & Confirmation Dialog
+       ========================================== */
     .sheet-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(10, 10, 14, 0.42);
+      background: var(--scrim-modal);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
       z-index: 80;
@@ -1432,36 +1576,45 @@
         transform: translateY(18px) scale(0.97);
       }
       .sheet-backdrop.open .sheet-panel { transform: translateY(0) scale(1); }
+      .sheet-handle { display: none; }
     }
-    .sheet-handle {
-      width: 38px;
-      height: 4px;
-      border-radius: 999px;
-      background: var(--line-strong);
-      margin: 0 auto 14px;
-    }
-    .sheet-header {
+    .sheet-handle { width: 38px; height: 4px; border-radius: 999px; background: var(--line-strong); margin: 0 auto 14px; }
+    .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .sheet-title { font-size: 17px; font-weight: 700; margin: 0; letter-spacing: -0.02em; }
+
+    /* Confirmation Dialog */
+    .dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--scrim-modal);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 130;
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      margin-bottom: 16px;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
     }
-    .sheet-title {
-      font-size: 17px;
-      font-weight: 700;
-      margin: 0;
-      letter-spacing: -0.02em;
+    .dialog-backdrop.open { opacity: 1; pointer-events: auto; }
+    .dialog-card {
+      width: min(100%, 340px);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow-popover);
+      transform: scale(0.94);
+      transition: transform 200ms var(--ease-spring);
     }
+    .dialog-backdrop.open .dialog-card { transform: scale(1); }
+    .dialog-title { font-size: 16px; font-weight: 700; margin: 0 0 8px; }
+    .dialog-desc { font-size: 13px; color: var(--ink-secondary); line-height: 1.55; margin: 0 0 18px; }
 
-    /* Presets */
-    .preset-strip {
-      display: flex;
-      gap: 7px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 14px;
-      scrollbar-width: none;
-    }
+    /* Form Controls + Inline Validation Errors */
+    .preset-strip { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: none; }
     .preset-strip::-webkit-scrollbar { display: none; }
     .preset-chip {
       flex-shrink: 0;
@@ -1477,25 +1630,11 @@
       font-weight: 600;
       color: var(--ink);
       cursor: pointer;
-      transition: transform 140ms var(--ease-out);
     }
-    .preset-chip:active { transform: scale(0.95); }
-    .preset-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 3px;
-    }
+    .preset-dot { width: 10px; height: 10px; border-radius: 3px; }
 
-    /* Floating Label Inputs */
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .field {
-      position: relative;
-      margin-bottom: 10px;
-    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { position: relative; margin-bottom: 10px; }
     .field.full { grid-column: 1 / -1; }
     .field input,
     .field select {
@@ -1513,9 +1652,11 @@
       transition: border-color 160ms ease, background 160ms ease;
     }
     .field input:focus,
-    .field select:focus {
-      border-color: var(--ink);
-      background: var(--surface);
+    .field select:focus { border-color: var(--ink); background: var(--surface); }
+    .field.has-error input,
+    .field.has-error select {
+      border-color: var(--danger);
+      background: rgba(220, 38, 38, 0.04);
     }
     .field label {
       position: absolute;
@@ -1532,14 +1673,74 @@
     .field select + label {
       transform: translateY(-10px) scale(0.8);
     }
-
-    /* Icon Picker Grid */
-    .icon-picker-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-      margin: 6px 0 12px;
+    .field-error {
+      display: none;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--danger);
+      margin-top: 4px;
+      padding-left: 4px;
     }
+    .field.has-error .field-error { display: block; }
+
+    /* Live Icon Preview & Photo Uploader */
+    .icon-preview-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      margin: 4px 0 12px;
+    }
+    .icon-preview-tile {
+      width: 52px;
+      height: 52px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 18px;
+      font-weight: 800;
+      flex-shrink: 0;
+      box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.24);
+      overflow: hidden;
+    }
+    .icon-preview-tile svg { width: 24px; height: 24px; }
+    .icon-preview-actions { flex: 1; min-width: 0; }
+    .icon-btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 5px; }
+    .btn-photo-pick {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .btn-photo-clear {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: none;
+      background: rgba(220, 38, 38, 0.11);
+      color: var(--danger);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-preview-hint { font-size: 11px; color: var(--ink-secondary); line-height: 1.4; }
+
+    .icon-picker-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 6px 0 12px; }
     .icon-pick-btn {
       aspect-ratio: 1 / 1;
       border-radius: 11px;
@@ -1550,68 +1751,20 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: transform 140ms var(--ease-spring), background 140ms ease, color 140ms ease;
+      transition: transform 140ms var(--ease-spring), background 140ms ease;
     }
     .icon-pick-btn svg { width: 17px; height: 17px; }
-    .icon-pick-btn.active {
-      background: var(--ink);
-      color: var(--accent-inv);
-      border-color: var(--ink);
-      transform: scale(1.06);
-    }
+    .icon-pick-btn.active { background: var(--ink); color: var(--accent-inv); border-color: var(--ink); transform: scale(1.06); }
 
-    /* Color Swatches */
-    .swatch-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin: 6px 0 14px;
-    }
-    .swatch {
-      width: 28px;
-      height: 28px;
-      border-radius: 9px;
-      border: 2px solid transparent;
-      cursor: pointer;
-      transition: transform 140ms var(--ease-spring);
-    }
-    .swatch.active {
-      transform: scale(1.12);
-      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
-    }
+    .swatch-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 14px; }
+    .swatch { width: 28px; height: 28px; border-radius: 9px; border: 2px solid transparent; cursor: pointer; transition: transform 140ms var(--ease-spring); }
+    .swatch.active { transform: scale(1.12); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
 
-    /* Custom Category Manager */
-    .cat-manage-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .cat-manage-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .cat-del-btn {
-      border: none;
-      background: transparent;
-      color: var(--ink-muted);
-      cursor: pointer;
-      padding: 0 2px;
-      font-size: 14px;
-      line-height: 1;
-    }
+    .cat-manage-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .cat-manage-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: var(--surface-subtle); font-size: 12px; font-weight: 600; }
+    .cat-del-btn { border: none; background: transparent; color: var(--ink-muted); cursor: pointer; padding: 0 2px; font-size: 14px; line-height: 1; }
     .cat-del-btn:hover { color: var(--danger); }
-    .inline-add-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
+    .inline-add-row { display: flex; gap: 8px; margin-bottom: 12px; }
     .inline-add-row input {
       flex: 1;
       height: 40px;
@@ -1624,30 +1777,13 @@
       font-size: 13px;
       outline: none;
     }
-    .inline-add-row input:focus { border-color: var(--ink); background: var(--surface); }
 
-    /* Toggle Switch */
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 14px;
-      background: var(--surface-subtle);
-      border-radius: 14px;
-      margin-bottom: 10px;
-    }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--surface-subtle); border-radius: 14px; margin-bottom: 10px; }
     .toggle-label { font-size: 14px; font-weight: 600; }
     .toggle-desc { font-size: 12px; color: var(--ink-secondary); margin-top: 2px; }
     .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider {
-      position: absolute;
-      inset: 0;
-      background: var(--line-strong);
-      border-radius: 999px;
-      cursor: pointer;
-      transition: background 200ms var(--ease-out);
-    }
+    .slider { position: absolute; inset: 0; background: var(--line-strong); border-radius: 999px; cursor: pointer; transition: background 200ms var(--ease-out); }
     .slider::before {
       content: '';
       position: absolute;
@@ -1664,7 +1800,6 @@
     .switch input:checked + .slider::before { transform: translateX(20px); }
     html[data-theme="dark"] .switch input:checked + .slider::before { background: #111114; }
 
-    /* Buttons */
     .btn-row { display: flex; gap: 10px; margin-top: 14px; }
     .btn {
       flex: 1;
@@ -1679,14 +1814,15 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 150ms var(--ease-out), opacity 150ms ease;
+      transition: transform 150ms var(--ease-out);
     }
     .btn:active { transform: scale(0.96); }
     .btn-primary { background: var(--ink); color: var(--accent-inv); }
     .btn-secondary { background: var(--surface-subtle); color: var(--ink); border: 1px solid var(--line); }
     .btn-danger { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
+    .btn-danger-solid { background: var(--danger); color: #FFFFFF; }
 
-    .shake { animation: shakeX 280ms ease; }
+    .shake { animation: shakeX 260ms ease; }
     @keyframes shakeX {
       0%, 100% { transform: translateX(0); }
       25% { transform: translateX(-6px); }
@@ -1695,23 +1831,8 @@
     }
 
     .divider { height: 1px; background: var(--line); margin: 16px 0; }
-    .mini-heading {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--ink-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      margin: 0 0 8px;
-    }
-    .helper-note {
-      font-size: 12px;
-      line-height: 1.55;
-      color: var(--ink-secondary);
-      background: var(--surface-subtle);
-      padding: 11px 13px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-    }
+    .mini-heading { font-size: 11px; font-weight: 700; color: var(--ink-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px; }
+    .helper-note { font-size: 12px; line-height: 1.55; color: var(--ink-secondary); background: var(--surface-subtle); padding: 11px 13px; border-radius: 12px; margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -1719,206 +1840,276 @@
     <span class="spinner"></span>
     <span>クラウドから最新を取得中…</span>
   </div>
-  <div id="toastWrap" class="toast-wrap"></div>
-
-  <main class="app-shell">
-    <header class="top-bar">
-      <div class="top-left">
-        <button id="syncPill" class="sync-pill" type="button" title="クリックでクラウド同期 / 再読込">
-          <span class="sync-icon" id="syncIcon"></span>
-          <span id="syncText">ローカル</span>
-        </button>
-      </div>
-      <h1 class="top-title">Subscriptions</h1>
-      <div class="top-right">
-        <button id="btnInfo" class="icon-btn" type="button" aria-label="設定とクラウド同期">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
-      </div>
-    </header>
-
-    <!-- View Switcher: Calendar / Analytics -->
-    <div class="seg-wrap">
-      <div id="viewSeg" class="seg-control" data-active="calendar" role="tablist">
-        <div class="seg-thumb"></div>
-        <button class="seg-btn active" type="button" data-view="calendar" role="tab" aria-selected="true">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
-          カレンダー
-        </button>
-        <button class="seg-btn" type="button" data-view="analytics" role="tab" aria-selected="false">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
-          分析・グラフ
-        </button>
-      </div>
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+  <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-card">
+      <span class="spinner"></span>
+      <span id="loadingOverlayText">処理中…</span>
     </div>
+  </div>
 
-    <!-- VIEW 1: CALENDAR & LIST -->
-    <div id="viewCalendar" class="view-panel active">
-      <div class="workspace-grid">
-        <section class="left-column">
-          <div class="hero-total">
-            <div id="odometer" class="odometer" aria-live="polite"></div>
-            <div>
-              <button id="heroModeToggle" class="hero-sub-btn" type="button" title="タップで残り支払い／月合計を切り替え">
-                <span id="heroSubtitle">今月の残り支払い</span>
-                <span id="heroCountPill" class="hero-sub-pill">0件</span>
-              </button>
-            </div>
-            <div id="monthProgressWrap" class="month-progress-wrap" style="display:none;">
-              <div class="month-progress-track">
-                <div id="monthProgressFill" class="month-progress-fill" style="width:0%"></div>
+  <div class="layout-frame">
+    <!-- Desktop Sidebar Navigation (>=920px) -->
+    <aside class="desktop-sidebar" aria-label="メインナビゲーション">
+      <div class="sb-brand">
+        <div class="sb-brand-mark"><img src="./icon-192.png" alt="" onerror="this.style.display='none'" /></div>
+        <span class="sb-brand-name">Subscriptions</span>
+      </div>
+      <button id="sbAddBtn" class="sb-primary-btn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        サブスクを追加
+      </button>
+      <button class="sb-nav-btn active" type="button" data-nav="calendar">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        カレンダー
+      </button>
+      <button class="sb-nav-btn" type="button" data-nav="analytics">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+        分析・グラフ
+      </button>
+      <button id="sbSettingsBtn" class="sb-nav-btn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        設定・クラウド同期
+      </button>
+      <div class="sb-footer">
+        <button id="syncPillDesktop" class="sync-pill" type="button" style="width:100%; justify-content:center;">
+          <span class="sync-icon" id="syncIconDesktop"></span>
+          <span id="syncTextDesktop">ローカル</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="app-shell">
+      <!-- Mobile Header (<920px) -->
+      <header class="top-bar">
+        <div class="top-left">
+          <button id="syncPill" class="sync-pill" type="button" title="タップで最新データを同期">
+            <span class="sync-icon" id="syncIcon"></span>
+            <span id="syncText">ローカル</span>
+          </button>
+        </div>
+        <h1 class="top-title">Subscriptions</h1>
+        <div class="top-right">
+          <button id="btnInfo" class="icon-btn" type="button" aria-label="設定とクラウド同期">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: CALENDAR & UPCOMING SPLIT VIEW -->
+      <div id="viewCalendar" class="view-panel active">
+        <div class="workspace-grid">
+          <section class="left-column">
+            <div class="hero-total">
+              <div id="odometer" class="odometer" aria-live="polite"></div>
+              <div>
+                <button id="heroModeToggle" class="hero-sub-btn" type="button" title="タップで残り支払い／月合計を切り替え">
+                  <span id="heroSubtitle">今月の残り支払い</span>
+                  <span id="heroCountPill" class="hero-sub-pill">0件</span>
+                </button>
               </div>
-              <div class="month-progress-meta">
-                <span id="paidMeta">支払済 ¥0</span>
-                <span id="totalMeta">月計 ¥0</span>
+              <div id="monthProgressWrap" class="month-progress-wrap" style="display:none;">
+                <div class="month-progress-track">
+                  <div id="monthProgressFill" class="month-progress-fill" style="width:0%"></div>
+                </div>
+                <div class="month-progress-meta">
+                  <span id="paidMeta">支払済 ¥0</span>
+                  <span id="totalMeta">月計 ¥0</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div id="calendarStage" class="calendar-stage">
-            <div class="spiral-bar" aria-hidden="true">
-              <span class="spiral-ring"></span><span class="spiral-ring"></span>
-              <span class="spiral-ring"></span><span class="spiral-ring"></span>
-              <span class="spiral-ring"></span><span class="spiral-ring"></span>
-              <span class="spiral-ring"></span><span class="spiral-ring"></span>
-              <span class="spiral-ring"></span><span class="spiral-ring"></span>
-            </div>
-            <div class="paper-stack-2" aria-hidden="true"></div>
-            <div class="paper-stack-1" aria-hidden="true"></div>
+            <div id="calendarStage" class="calendar-stage">
+              <div class="spiral-bar" aria-hidden="true">
+                <span class="spiral-ring"></span><span class="spiral-ring"></span>
+                <span class="spiral-ring"></span><span class="spiral-ring"></span>
+                <span class="spiral-ring"></span><span class="spiral-ring"></span>
+                <span class="spiral-ring"></span><span class="spiral-ring"></span>
+                <span class="spiral-ring"></span><span class="spiral-ring"></span>
+              </div>
+              <div class="paper-stack-2" aria-hidden="true"></div>
+              <div class="paper-stack-1" aria-hidden="true"></div>
 
-            <div id="calendarBook" class="calendar-book">
-              <div id="calendarPage" class="calendar-page">
-                <div class="cal-header">
-                  <div id="calMonthLabel" class="cal-month-label" title="タップで今月に戻る"></div>
-                  <div class="cal-nav">
-                    <button id="btnPrevMonth" class="cal-nav-btn" type="button" aria-label="前の月">
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                    </button>
-                    <button id="btnNextMonth" class="cal-nav-btn" type="button" aria-label="次の月">
-                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                    </button>
+              <div id="calendarBook" class="calendar-book">
+                <!-- Active Interactive Page -->
+                <div id="calendarPage" class="calendar-page">
+                  <div id="underPageShade" class="page-shade"></div>
+                  <div id="calFocusScrim" class="cal-focus-scrim"></div>
+
+                  <div class="cal-header">
+                    <div id="calMonthLabel" class="cal-month-label" title="タップで今月に戻る"></div>
+                    <div class="cal-nav">
+                      <button id="btnPrevMonth" class="cal-nav-btn" type="button" aria-label="前の月">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                      </button>
+                      <button id="btnNextMonth" class="cal-nav-btn" type="button" aria-label="次の月">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="cal-weekdays">
+                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                  </div>
+                  <div id="calGridWrap" class="cal-grid-wrap">
+                    <div id="calGrid" class="cal-grid"></div>
+                    <!-- Video-Style Inline Floating Day Popover -->
+                    <div id="dayPopover" class="day-popover" role="dialog" aria-label="日別サブスクリプション内訳">
+                      <div class="day-pop-head">
+                        <span id="dayPopDate" class="day-pop-date"></span>
+                        <span id="dayPopTotal" class="day-pop-total"></span>
+                      </div>
+                      <div id="dayPopList" class="day-pop-list"></div>
+                      <div class="day-pop-foot">
+                        <button id="dayPopAddBtn" class="day-pop-add" type="button">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                          この日に追加
+                        </button>
+                        <button id="dayPopCloseBtn" class="day-pop-add" type="button">閉じる</button>
+                      </div>
+                    </div>
                   </div>
                 </div>
-                <div class="cal-weekdays">
-                  <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+
+                <!-- Reusable GPU Flip Overlay Layer (Zero DOM Cloning Jank) -->
+                <div id="calendarFlipLayer" class="calendar-page flip-layer" aria-hidden="true">
+                  <div id="flipLayerShade" class="page-shade"></div>
+                  <div class="cal-header">
+                    <div class="cal-month-label"></div>
+                    <div class="cal-nav">
+                      <span class="cal-nav-btn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+                      <span class="cal-nav-btn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                    </div>
+                  </div>
+                  <div class="cal-weekdays">
+                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                  </div>
+                  <div class="cal-grid"></div>
                 </div>
-                <div id="calGrid" class="cal-grid"></div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <section class="right-column">
-          <div class="section-bar">
-            <h2 class="section-title">
-              <span id="listTitle">Upcoming</span>
-              <button id="clearDayFilter" class="filter-chip" type="button" style="display:none;"></button>
-            </h2>
-            <select id="sortSelect" class="sort-select" aria-label="並び替え">
-              <option value="date">日付順</option>
-              <option value="price">金額が高い順</option>
-              <option value="name">名前順</option>
-            </select>
-          </div>
-
-          <div class="toolbar-row">
-            <div class="search-box">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-              <input id="searchInput" class="search-input" type="search" placeholder="サービス名・メモで検索" />
-              <button id="searchClear" class="search-clear" type="button" aria-label="検索をクリア">×</button>
+          <section class="right-column">
+            <div class="section-bar">
+              <h2 class="section-title"><span id="listTitle">Upcoming</span></h2>
+              <select id="sortSelect" class="sort-select" aria-label="並び替え">
+                <option value="date">日付順</option>
+                <option value="price">金額が高い順</option>
+                <option value="name">名前順</option>
+              </select>
             </div>
-            <div id="catFilterStrip" class="cat-filter-strip"></div>
-          </div>
 
-          <div id="subList" class="sub-list"></div>
-          <button id="dayAddCta" class="day-add-cta" type="button" style="display:none;"></button>
-        </section>
-      </div>
-    </div>
-
-    <!-- VIEW 2: ANALYTICS & GRAPHS -->
-    <div id="viewAnalytics" class="view-panel">
-      <div class="kpi-strip">
-        <div class="kpi-tile">
-          <div class="kpi-top">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>
-            月額換算
-          </div>
-          <div id="anKpiMonthly" class="kpi-num">¥0</div>
-        </div>
-        <div class="kpi-tile">
-          <div class="kpi-top">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-            年間予測
-          </div>
-          <div id="anKpiYearly" class="kpi-num">¥0</div>
-        </div>
-        <div class="kpi-tile">
-          <div class="kpi-top">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-            1日あたり
-          </div>
-          <div id="anKpiDaily" class="kpi-num">¥0</div>
-        </div>
-      </div>
-
-      <div class="analytics-grid">
-        <!-- Category Donut Chart -->
-        <section class="chart-card">
-          <div class="chart-head">
-            <h3 class="chart-title">カテゴリ別内訳</h3>
-            <span class="chart-hint">タップで強調表示</span>
-          </div>
-          <div class="donut-wrap">
-            <div class="donut-svg-box">
-              <svg id="donutSvg" class="donut-svg" viewBox="0 0 200 200"></svg>
-              <div class="donut-center">
-                <div id="donutCenterLabel" class="donut-center-label">月額換算</div>
-                <div id="donutCenterVal" class="donut-center-val">¥0</div>
-                <div id="donutCenterSub" class="donut-center-sub">0件</div>
+            <div class="toolbar-row">
+              <div class="search-box">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input id="searchInput" class="search-input" type="search" placeholder="サービス名・メモで検索" />
+                <button id="searchClear" class="search-clear" type="button" aria-label="検索をクリア">×</button>
               </div>
+              <div id="catFilterStrip" class="cat-filter-strip"></div>
             </div>
-            <div id="donutLegend" class="legend-list"></div>
-          </div>
-        </section>
 
-        <!-- 12-Month Cashflow Bar Chart -->
-        <section class="chart-card">
-          <div class="chart-head">
-            <h3 class="chart-title">年間12ヶ月キャッシュフロー</h3>
-            <span class="chart-hint">年払い更新月を可視化</span>
-          </div>
-          <div class="bar-detail-banner">
-            <div>
-              <span id="barDetailText" class="bar-detail-main">今月：¥0</span>
-              <span id="barDetailSub" style="color:var(--ink-secondary); margin-left:6px;">0件</span>
-            </div>
-            <button id="barJumpBtn" class="bar-jump-btn" type="button">カレンダーへ →</button>
-          </div>
-          <div id="barChartGrid" class="bar-chart-grid"></div>
-        </section>
-
-        <!-- Top 5 Subscriptions -->
-        <section class="chart-card analytics-full">
-          <div class="chart-head">
-            <h3 class="chart-title">コスト上位サブスクリプション（月額換算）</h3>
-            <span class="chart-hint">タップで編集</span>
-          </div>
-          <div id="rankList" class="rank-list"></div>
-        </section>
+            <div id="subList" class="sub-list"></div>
+          </section>
+        </div>
       </div>
-    </div>
-  </main>
 
-  <button id="fabAdd" class="fab-add" type="button">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    <span>追加</span>
-  </button>
+      <!-- VIEW 2: ANALYTICS & GRAPHS -->
+      <div id="viewAnalytics" class="view-panel">
+        <div class="kpi-strip">
+          <div class="kpi-tile">
+            <div class="kpi-top">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>
+              月額換算
+            </div>
+            <div id="anKpiMonthly" class="kpi-num">¥0</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+              年間予測
+            </div>
+            <div id="anKpiYearly" class="kpi-num">¥0</div>
+          </div>
+          <div class="kpi-tile">
+            <div class="kpi-top">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              1日あたり
+            </div>
+            <div id="anKpiDaily" class="kpi-num">¥0</div>
+          </div>
+        </div>
 
-  <!-- Add / Edit Subscription Bottom Sheet -->
+        <div class="analytics-grid">
+          <section class="chart-card">
+            <div class="chart-head">
+              <h3 class="chart-title">カテゴリ別内訳</h3>
+              <span class="chart-hint">タップで強調表示</span>
+            </div>
+            <div class="donut-wrap">
+              <div class="donut-svg-box">
+                <svg id="donutSvg" class="donut-svg" viewBox="0 0 200 200"></svg>
+                <div class="donut-center">
+                  <div id="donutCenterLabel" class="donut-center-label">月額換算</div>
+                  <div id="donutCenterVal" class="donut-center-val">¥0</div>
+                  <div id="donutCenterSub" class="donut-center-sub">0件</div>
+                </div>
+              </div>
+              <div id="donutLegend" class="legend-list"></div>
+            </div>
+          </section>
+
+          <section class="chart-card">
+            <div class="chart-head">
+              <h3 class="chart-title">年間12ヶ月キャッシュフロー</h3>
+              <span class="chart-hint">年払い更新月を可視化</span>
+            </div>
+            <div class="bar-detail-banner">
+              <div>
+                <span id="barDetailText" class="bar-detail-main">今月：¥0</span>
+                <span id="barDetailSub" style="color:var(--ink-secondary); margin-left:6px;">0件</span>
+              </div>
+              <button id="barJumpBtn" class="bar-jump-btn" type="button">カレンダーへ →</button>
+            </div>
+            <div id="barChartGrid" class="bar-chart-grid"></div>
+          </section>
+
+          <section class="chart-card analytics-full">
+            <div class="chart-head">
+              <h3 class="chart-title">コスト上位サブスクリプション（月額換算）</h3>
+              <span class="chart-hint">タップで編集</span>
+            </div>
+            <div id="rankList" class="rank-list"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Tab Bar (<920px) -->
+  <nav class="mobile-tabbar" aria-label="モバイルナビゲーション">
+    <button class="tab-item active" type="button" data-nav="calendar">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>カレンダー</span>
+    </button>
+    <button class="tab-item" type="button" data-nav="analytics">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+      <span>分析</span>
+    </button>
+    <button id="mobileAddBtn" class="tab-add-btn" type="button" aria-label="サブスクを追加">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span>追加</span>
+    </button>
+    <button id="mobileSettingsBtn" class="tab-item" type="button">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>設定</span>
+    </button>
+  </nav>
+
+  <!-- Add / Edit Subscription Bottom Sheet / Modal -->
   <div id="editSheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="editSheetTitle">
     <div class="sheet-panel">
       <div class="sheet-handle"></div>
@@ -1934,17 +2125,20 @@
       <form id="subForm" novalidate>
         <input type="hidden" id="subId" />
         <div class="form-grid">
-          <div class="field full">
+          <div class="field full" id="fieldName">
             <input id="subName" type="text" placeholder=" " required maxlength="40" />
             <label for="subName">サービス名（例：Spotify）</label>
+            <div class="field-error" id="errName">サービス名を入力してください</div>
           </div>
-          <div class="field">
+          <div class="field" id="fieldPrice">
             <input id="subPrice" type="number" inputmode="decimal" step="any" min="0" placeholder=" " required />
             <label for="subPrice" id="priceLabel">金額（¥）</label>
+            <div class="field-error" id="errPrice">0以上の金額を入力してください</div>
           </div>
-          <div class="field">
+          <div class="field" id="fieldDay">
             <input id="subDay" type="number" inputmode="numeric" min="1" max="31" placeholder=" " required />
             <label for="subDay">引き落とし日（1〜31）</label>
+            <div class="field-error" id="errDay">1〜31の数字を入力してください</div>
           </div>
           <div class="field">
             <select id="subCycle">
@@ -2017,7 +2211,7 @@
     </div>
   </div>
 
-  <!-- Settings / Categories / Cloud Sync Bottom Sheet -->
+  <!-- Settings / Categories / Cloud Sync Sheet / Modal -->
   <div id="infoSheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="infoSheetTitle">
     <div class="sheet-panel">
       <div class="sheet-handle"></div>
@@ -2076,9 +2270,10 @@
         <div class="helper-note">
           GASのウェブアプリURLを登録すると、スマホとPCのどちらから編集してもGoogleスプレッドシート経由で自動同期されます。
         </div>
-        <div class="field">
+        <div class="field" id="fieldCloudUrl">
           <input id="cloudUrl" type="url" placeholder=" " />
           <label for="cloudUrl">GAS ウェブアプリURL（https://script.google.com/.../exec）</label>
+          <div class="field-error" id="errCloudUrl">https:// から始まる正しいGAS URLを入力してください</div>
         </div>
         <div class="field">
           <input id="cloudToken" type="password" placeholder=" " />
@@ -2102,12 +2297,24 @@
     </div>
   </div>
 
+  <!-- Confirmation Dialog for Destructive Actions -->
+  <div id="confirmDialog" class="dialog-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmDesc">
+    <div class="dialog-card">
+      <h4 id="confirmTitle" class="dialog-title">削除の確認</h4>
+      <p id="confirmDesc" class="dialog-desc">この項目を削除してもよろしいですか？</p>
+      <div class="btn-row" style="margin-top:0;">
+        <button id="confirmCancelBtn" class="btn btn-secondary" type="button">キャンセル</button>
+        <button id="confirmOkBtn" class="btn btn-danger-solid" type="button">削除する</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       'use strict';
 
       // ==========================================
-      // Constants (100% compatible with v1 storage & GAS)
+      // Constants (100% compatible with v1/v2/v3 storage & GAS)
       // ==========================================
       const STORAGE_KEY = 'sub_calendar_cloud_v1';
       const CLOUD_CFG_KEY = 'sub_calendar_cloud_cfg_v1';
@@ -2134,7 +2341,6 @@
         '#10A37F', '#D97706', '#0284C7', '#E11D48', '#0D9488'
       ];
 
-      // Minimalist vector symbol library (stroke 2.1, clean white icons)
       const ICONS = {
         music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
         play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
@@ -2170,45 +2376,49 @@
         { name: 'Nintendo Online', price: 306, usd: 3.99, color: '#E50914', glyph: 'icon:game', category: 'エンタメ' }
       ];
 
+      // Demo seed includes 3 items on the 24th so the user immediately sees the multi-subscription stack!
       const DEFAULT_SUBS = [
-        { id: 'sub_spotify', name: 'Spotify', price: 980, currency: 'JPY', day: 17, cycle: 'monthly', startMonth: 1, category: 'エンタメ', color: '#1DB954', glyph: 'icon:music', paused: false, note: 'Standard' },
-        { id: 'sub_figma', name: 'Figma', price: 2200, currency: 'JPY', day: 21, cycle: 'monthly', startMonth: 1, category: '仕事・制作', color: '#7C3AED', glyph: 'icon:pen', paused: false, note: 'Professional' },
-        { id: 'sub_dropbox', name: 'Dropbox', price: 1500, currency: 'JPY', day: 24, cycle: 'monthly', startMonth: 1, category: 'クラウド', color: '#0284C7', glyph: 'icon:cloud', paused: false, note: 'Plus' },
-        { id: 'sub_netflix', name: 'Netflix', price: 1590, currency: 'JPY', day: 28, cycle: 'monthly', startMonth: 1, category: 'エンタメ', color: '#E50914', glyph: 'icon:tv', paused: false, note: 'スタンダード' },
+        { id: 'sub_spotify', name: 'Spotify', price: 980, currency: 'JPY', day: 24, cycle: 'monthly', startMonth: 1, category: 'エンタメ', color: '#1DB954', glyph: 'icon:music', paused: false, note: 'Standard' },
+        { id: 'sub_figma', name: 'Figma', price: 2200, currency: 'JPY', day: 24, cycle: 'monthly', startMonth: 1, category: '仕事・制作', color: '#7C3AED', glyph: 'icon:pen', paused: false, note: 'Professional' },
+        { id: 'sub_netflix', name: 'Netflix', price: 1590, currency: 'JPY', day: 24, cycle: 'monthly', startMonth: 1, category: 'エンタメ', color: '#E50914', glyph: 'icon:tv', paused: false, note: 'スタンダード' },
+        { id: 'sub_dropbox', name: 'Dropbox', price: 1500, currency: 'JPY', day: 28, cycle: 'monthly', startMonth: 1, category: 'クラウド', color: '#0284C7', glyph: 'icon:cloud', paused: false, note: 'Plus' },
         { id: 'sub_google', name: 'Google AI Pro', price: 2900, currency: 'JPY', day: 12, cycle: 'monthly', startMonth: 1, category: 'AI・開発', color: '#2563EB', glyph: 'icon:spark', paused: false, note: 'クラウドストレージ付' }
       ];
 
       const IS_GAS_HOSTED = typeof window.google !== 'undefined' && window.google.script && window.google.script.run;
+      const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       // ==========================================
       // State
       // ==========================================
       const now = new Date();
       const state = {
-        activeView: 'calendar', // calendar | analytics
+        activeView: 'calendar',
         year: now.getFullYear(),
         month: now.getMonth(),
-        selectedDay: null,
+        popoverDay: null, // Active day for video-style floating popover inside calendar
+        expandedGroups: new Set(), // Expanded multi-subscription day groups in Upcoming list
         selectedCategory: 'ALL',
         searchQuery: '',
         sortBy: 'date',
-        heroMode: 'remaining', // remaining | full
+        heroMode: 'remaining',
         selectedDonutCat: null,
         selectedBarMonth: now.getMonth(),
+        isLoadingList: false,
         subscriptions: [],
         settings: {
           currency: 'JPY',
           soundEnabled: true,
           theme: 'light',
-          customCategories: '[]', // JSON string for seamless GAS Settings sheet sync
+          customCategories: '[]',
           updatedAt: ''
         },
         cloudConfig: { url: '', token: '' },
         selectedColor: SWATCHES[0],
         selectedIconKey: '',
         selectedPhotoDataUrl: '',
-        deleteArmed: false,
-        syncStatus: 'local'
+        syncStatus: 'local',
+        confirmCallback: null
       };
 
       // ==========================================
@@ -2220,23 +2430,23 @@
         try {
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           if (audioCtx.state === 'suspended') audioCtx.resume();
-          const duration = 0.095;
+          const duration = 0.085;
           const bufferSize = Math.floor(audioCtx.sampleRate * duration);
           const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
           const data = buffer.getChannelData(0);
           for (let i = 0; i < bufferSize; i++) {
-            const env = Math.sin((i / bufferSize) * Math.PI) * Math.pow(1 - i / bufferSize, 1.4);
-            data[i] = (Math.random() * 2 - 1) * env * 0.24;
+            const env = Math.sin((i / bufferSize) * Math.PI) * Math.pow(1 - i / bufferSize, 1.5);
+            data[i] = (Math.random() * 2 - 1) * env * 0.22;
           }
           const src = audioCtx.createBufferSource();
           src.buffer = buffer;
           const filter = audioCtx.createBiquadFilter();
           filter.type = 'bandpass';
-          filter.frequency.setValueAtTime(1400, audioCtx.currentTime);
-          filter.frequency.exponentialRampToValueAtTime(2800, audioCtx.currentTime + duration);
+          filter.frequency.setValueAtTime(1450, audioCtx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(2600, audioCtx.currentTime + duration);
           filter.Q.value = 1.1;
           const gain = audioCtx.createGain();
-          gain.gain.setValueAtTime(0.32, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.28, audioCtx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
           src.connect(filter);
           filter.connect(gain);
@@ -2279,9 +2489,7 @@
         try {
           const parsed = JSON.parse(state.settings.customCategories || '[]');
           return Array.isArray(parsed) ? parsed.filter((c) => typeof c === 'string' && c.trim()) : [];
-        } catch (_) {
-          return [];
-        }
+        } catch (_) { return []; }
       }
 
       function getAllCategories() {
@@ -2307,8 +2515,7 @@
       function renderSubGlyphHtml(sub) {
         const g = String(sub.glyph || '');
         if (isSafePhotoDataUrl(g)) {
-          const isTransparentFormat = g.startsWith('data:image/png') || g.startsWith('data:image/webp');
-          return `<img class="sub-photo-img${isTransparentFormat ? '' : ''}" src="${g}" alt="" />`;
+          return `<img class="sub-photo-img" src="${g}" alt="" />`;
         }
         if (g.startsWith('icon:')) {
           const key = g.slice(5);
@@ -2318,12 +2525,112 @@
         return escapeHtml(String(sub.name || 'S').slice(0, 2));
       }
 
-      /**
-       * Resize & center-crop any selected photo/logo into a compact Data URL
-       * guaranteed to fit safely inside a Google Sheets cell (< 50,000 chars).
-       */
+      function applyTheme(theme) {
+        const t = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        const meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', t === 'dark' ? '#111114' : '#ECEFEF');
+      }
+
+      // ==========================================
+      // Notifications: Toast (with Undo), Loading Overlay, Confirmation Dialog
+      // ==========================================
+      function showToast(msg, opts = {}) {
+        const isError = typeof opts === 'boolean' ? opts : Boolean(opts.isError);
+        const undoLabel = typeof opts === 'object' ? opts.undoLabel : null;
+        const onUndo = typeof opts === 'object' ? opts.onUndo : null;
+        const duration = undoLabel ? 5200 : 2500;
+
+        const wrap = document.getElementById('toastWrap');
+        const el = document.createElement('div');
+        el.className = 'toast' + (isError ? ' error' : '');
+        const span = document.createElement('span');
+        span.textContent = msg;
+        el.appendChild(span);
+
+        let closed = false;
+        const dismiss = () => {
+          if (closed) return;
+          closed = true;
+          el.classList.remove('show');
+          setTimeout(() => el.remove(), 260);
+        };
+
+        if (undoLabel && typeof onUndo === 'function') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'toast-undo-btn';
+          btn.textContent = undoLabel;
+          btn.addEventListener('click', () => {
+            onUndo();
+            dismiss();
+          });
+          el.appendChild(btn);
+        }
+
+        wrap.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('show'));
+        setTimeout(dismiss, duration);
+      }
+
+      function setLoadingOverlay(visible, text = '処理中…') {
+        const el = document.getElementById('loadingOverlay');
+        document.getElementById('loadingOverlayText').textContent = text;
+        el.classList.toggle('open', Boolean(visible));
+      }
+
+      function openConfirmDialog({ title, desc, confirmText = '削除する', onConfirm }) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmDesc').textContent = desc;
+        document.getElementById('confirmOkBtn').textContent = confirmText;
+        state.confirmCallback = onConfirm;
+        document.getElementById('confirmDialog').classList.add('open');
+      }
+
+      function closeConfirmDialog() {
+        document.getElementById('confirmDialog').classList.remove('open');
+        state.confirmCallback = null;
+      }
+
+      // ==========================================
+      // Sync Status Pill (Mobile & Desktop)
+      // ==========================================
+      function setSyncStatus(status, labelOverride) {
+        state.syncStatus = status;
+        const pairs = [
+          { pill: document.getElementById('syncPill'), icon: document.getElementById('syncIcon'), text: document.getElementById('syncText') },
+          { pill: document.getElementById('syncPillDesktop'), icon: document.getElementById('syncIconDesktop'), text: document.getElementById('syncTextDesktop') }
+        ];
+
+        let iconHtml = '';
+        let label = '';
+        if (status === 'syncing') {
+          iconHtml = '<span class="spinner"></span>';
+          label = labelOverride || '同期中…';
+        } else if (status === 'synced') {
+          iconHtml = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path class="check-path" d="M20 6 9 17l-5-5"/></svg>';
+          label = labelOverride || '同期済';
+        } else if (status === 'offline') {
+          iconHtml = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>';
+          label = labelOverride || '未同期';
+        } else {
+          iconHtml = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
+          label = labelOverride || 'クラウド未設定';
+        }
+
+        pairs.forEach(({ pill, icon, text }) => {
+          if (!pill) return;
+          pill.className = 'sync-pill ' + status;
+          icon.innerHTML = iconHtml;
+          text.textContent = label;
+        });
+      }
+
+      // ==========================================
+      // Photo Compression Engine (Fits Google Sheets 50k char/cell limit)
+      // ==========================================
       function compressImageToDataUrl(file) {
-        const MAX_CHARS = 28000; // Safe margin well below Google Sheets 50,000 char/cell limit
+        const MAX_CHARS = 28000;
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onerror = () => reject(new Error('ファイルの読み込みに失敗しました'));
@@ -2336,7 +2643,6 @@
                 const srcH = img.naturalHeight || img.height;
                 if (!srcW || !srcH) throw new Error('画像サイズが不正です');
 
-                // Check transparency on a small probe canvas
                 const probeSize = 64;
                 const probeCanvas = document.createElement('canvas');
                 probeCanvas.width = probeSize;
@@ -2357,16 +2663,13 @@
                   const ctx = canvas.getContext('2d');
                   ctx.imageSmoothingEnabled = true;
                   ctx.imageSmoothingQuality = 'high';
-
                   if (bgFill) {
                     ctx.fillStyle = bgFill;
                     ctx.fillRect(0, 0, dim, dim);
                   } else {
                     ctx.clearRect(0, 0, dim, dim);
                   }
-
                   if (useContain) {
-                    // Keep transparent logo intact with slight breathing margin
                     const pad = Math.round(dim * 0.10);
                     const avail = dim - pad * 2;
                     const ratio = Math.min(avail / srcW, avail / srcH);
@@ -2374,7 +2677,6 @@
                     const dh = srcH * ratio;
                     ctx.drawImage(img, (dim - dw) / 2, (dim - dh) / 2, dw, dh);
                   } else {
-                    // Center-crop photo to crisp square
                     const side = Math.min(srcW, srcH);
                     const sx = (srcW - side) / 2;
                     const sy = (srcH - side) / 2;
@@ -2383,10 +2685,8 @@
                   return canvas;
                 };
 
-                // Strategy A: Transparent logo image (try WebP -> PNG -> JPEG fallback)
                 if (hasAlpha) {
-                  const sizes = [128, 96, 72];
-                  for (const dim of sizes) {
+                  for (const dim of [128, 96, 72]) {
                     const c = renderSquare(dim, true, null);
                     const webp = c.toDataURL('image/webp', 0.82);
                     if (webp.startsWith('data:image/webp') && webp.length <= MAX_CHARS) {
@@ -2399,14 +2699,9 @@
                   }
                 }
 
-                // Strategy B: Standard photo (center-crop square JPEG, stepped quality/size)
                 const attempts = [
-                  { dim: 128, q: 0.82 },
-                  { dim: 128, q: 0.70 },
-                  { dim: 112, q: 0.68 },
-                  { dim: 96, q: 0.65 },
-                  { dim: 80, q: 0.58 },
-                  { dim: 64, q: 0.55 }
+                  { dim: 128, q: 0.82 }, { dim: 128, q: 0.70 }, { dim: 112, q: 0.68 },
+                  { dim: 96, q: 0.65 }, { dim: 80, q: 0.58 }, { dim: 64, q: 0.55 }
                 ];
                 for (const a of attempts) {
                   const c = renderSquare(a.dim, false, '#FFFFFF');
@@ -2416,59 +2711,12 @@
                   }
                 }
                 reject(new Error('画像の圧縮サイズが上限を超えました。別の画像をお試しください。'));
-              } catch (err) {
-                reject(err);
-              }
+              } catch (err) { reject(err); }
             };
             img.src = reader.result;
           };
           reader.readAsDataURL(file);
         });
-      }
-
-      function applyTheme(theme) {
-        const t = theme === 'dark' ? 'dark' : 'light';
-        document.documentElement.setAttribute('data-theme', t);
-        const meta = document.getElementById('metaThemeColor');
-        if (meta) meta.setAttribute('content', t === 'dark' ? '#111114' : '#ECEFEF');
-      }
-
-      function showToast(msg, isError = false) {
-        const wrap = document.getElementById('toastWrap');
-        const el = document.createElement('div');
-        el.className = 'toast' + (isError ? ' error' : '');
-        el.textContent = msg;
-        wrap.appendChild(el);
-        requestAnimationFrame(() => el.classList.add('show'));
-        setTimeout(() => {
-          el.classList.remove('show');
-          setTimeout(() => el.remove(), 260);
-        }, 2500);
-      }
-
-      // ==========================================
-      // Sync Status UI
-      // ==========================================
-      function setSyncStatus(status, labelOverride) {
-        state.syncStatus = status;
-        const pill = document.getElementById('syncPill');
-        const icon = document.getElementById('syncIcon');
-        const text = document.getElementById('syncText');
-        pill.className = 'sync-pill ' + status;
-
-        if (status === 'syncing') {
-          icon.innerHTML = '<span class="spinner"></span>';
-          text.textContent = labelOverride || '同期中…';
-        } else if (status === 'synced') {
-          icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path class="check-path" d="M20 6 9 17l-5-5"/></svg>';
-          text.textContent = labelOverride || '同期済';
-        } else if (status === 'offline') {
-          icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>';
-          text.textContent = labelOverride || '未同期';
-        } else {
-          icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
-          text.textContent = labelOverride || 'クラウド未設定';
-        }
       }
 
       // ==========================================
@@ -2562,16 +2810,20 @@
         }
       }
 
-      async function pullFromCloud(showFeedback = false) {
+      async function pullFromCloud(showFeedback = false, showSkeleton = false) {
         if (IS_GAS_HOSTED) {
           setSyncStatus('syncing');
+          if (showSkeleton) { state.isLoadingList = true; renderHeroAndList(); }
           return new Promise((resolve) => {
             window.google.script.run
               .withSuccessHandler((data) => {
+                state.isLoadingList = false;
                 applyCloudData(data, showFeedback);
                 resolve(data);
               })
               .withFailureHandler(() => {
+                state.isLoadingList = false;
+                renderHeroAndList();
                 setSyncStatus('offline');
                 if (showFeedback) showToast('クラウド読み込みに失敗しました', true);
                 resolve(null);
@@ -2586,6 +2838,7 @@
         }
 
         setSyncStatus('syncing');
+        if (showSkeleton) { state.isLoadingList = true; renderHeroAndList(); }
         try {
           const url = new URL(state.cloudConfig.url);
           url.searchParams.set('action', 'load');
@@ -2593,6 +2846,7 @@
 
           const res = await fetch(url.toString(), { method: 'GET' });
           const data = await res.json();
+          state.isLoadingList = false;
           if (data && data.ok) {
             applyCloudData(data, showFeedback);
             return data;
@@ -2600,6 +2854,8 @@
             throw new Error((data && data.message) || 'Load failed');
           }
         } catch (err) {
+          state.isLoadingList = false;
+          renderHeroAndList();
           setSyncStatus('offline');
           if (showFeedback) showToast('クラウド接続エラー: ' + err.message, true);
           return null;
@@ -2625,7 +2881,7 @@
         }
         applyTheme(state.settings.theme);
         saveLocal();
-        renderAll();
+        renderCurrentView();
         setSyncStatus('synced');
         if (showFeedback) showToast('最新データを同期しました');
       }
@@ -2674,7 +2930,7 @@
       }
 
       // ==========================================
-      // Calendar & List Rendering
+      // Calendar Grid (Fixed 6 Rows + Stacked Multi-Sub Deck + Video Popover)
       // ==========================================
       function getMonthSubscriptions(year, monthZero) {
         return state.subscriptions
@@ -2682,7 +2938,7 @@
           .map((s) => Object.assign({}, s, { effectiveDay: getEffectiveDay(s, year, monthZero) }));
       }
 
-      function renderCalendarGrid(targetPageEl, year, monthZero) {
+      function renderCalendarGrid(targetPageEl, year, monthZero, interactive = true) {
         const monthLabel = targetPageEl.querySelector('.cal-month-label');
         monthLabel.innerHTML = `${MONTHS_EN[monthZero]} <span class="cal-year">${year}</span>`;
 
@@ -2700,54 +2956,94 @@
         const isPastMonth = (year < todayYear) || (year === todayYear && monthZero < todayMonth);
 
         const monthSubs = getMonthSubscriptions(year, monthZero).filter((s) => !s.paused);
-        const filteredForCal = state.selectedCategory === 'ALL'
+        const scopedSubs = state.selectedCategory === 'ALL'
           ? monthSubs
           : monthSubs.filter((s) => (s.category || 'その他') === state.selectedCategory);
 
         const byDay = {};
-        filteredForCal.forEach((s) => {
+        scopedSubs.forEach((s) => {
           if (!byDay[s.effectiveDay]) byDay[s.effectiveDay] = [];
           byDay[s.effectiveDay].push(s);
         });
 
+        const frag = document.createDocumentFragment();
+
+        // Leading days from previous month
         for (let i = firstDayOfWeek - 1; i >= 0; i--) {
           const cell = document.createElement('div');
           cell.className = 'cal-cell outside';
           cell.textContent = prevMonthDays - i;
-          grid.appendChild(cell);
+          frag.appendChild(cell);
         }
 
+        // Current month days
         for (let d = 1; d <= totalDays; d++) {
-          const cell = document.createElement('button');
-          cell.type = 'button';
+          const cellIndex = firstDayOfWeek + (d - 1);
+          const rowIndex = Math.floor(cellIndex / 7); // 0..5
+
+          const cell = document.createElement(interactive ? 'button' : 'div');
+          if (interactive) cell.type = 'button';
           cell.className = 'cal-cell';
+          cell.dataset.day = String(d);
+          cell.dataset.row = String(rowIndex);
+
           const subsToday = byDay[d] || [];
           const isToday = isCurrentMonth && d === todayDate;
           const isPast = isPastMonth || (isCurrentMonth && d < todayDate);
+          const isAnchor = interactive && state.popoverDay === d;
 
           if (isToday) cell.classList.add('today');
-          if (state.selectedDay === d) cell.classList.add('selected');
+          if (isAnchor) cell.classList.add('popover-anchor');
 
-          if (subsToday.length > 0) {
+          if (isAnchor) {
+            // Solid dark pill showing the day number (exact video_1.mp4 look!)
+            const pill = document.createElement('span');
+            pill.className = 'anchor-pill';
+            pill.textContent = d;
+            cell.appendChild(pill);
+          } else if (subsToday.length > 0) {
             cell.classList.add('has-sub');
-            const first = subsToday[0];
-            const tile = document.createElement('div');
-            tile.className = 'cal-sub-tile' + (isPast ? ' is-past' : '');
-            tile.style.background = first.color || '#141417';
-            tile.innerHTML = renderSubGlyphHtml(first);
+            const stack = document.createElement('div');
+            stack.className = 'cal-sub-stack' + (subsToday.length > 1 ? ' is-multi' : '') + (isPast ? ' is-past' : '');
 
+            // Peeking stacked layers behind front icon (up to 2 back cards)
+            if (subsToday.length >= 3) {
+              const b3 = document.createElement('div');
+              b3.className = 'cal-stack-back layer-3';
+              b3.style.background = subsToday[2].color || '#141417';
+              b3.innerHTML = renderSubGlyphHtml(subsToday[2]);
+              stack.appendChild(b3);
+            }
+            if (subsToday.length >= 2) {
+              const b2 = document.createElement('div');
+              b2.className = 'cal-stack-back layer-2';
+              b2.style.background = subsToday[1].color || '#141417';
+              b2.innerHTML = renderSubGlyphHtml(subsToday[1]);
+              stack.appendChild(b2);
+            }
+
+            // Front icon tile
+            const front = document.createElement('div');
+            front.className = 'cal-sub-tile';
+            front.style.background = subsToday[0].color || '#141417';
+            front.innerHTML = renderSubGlyphHtml(subsToday[0]);
+            stack.appendChild(front);
+
+            // Subtle day corner
             const corner = document.createElement('span');
             corner.className = 'cal-sub-day-corner';
             corner.textContent = d;
-            tile.appendChild(corner);
+            stack.appendChild(corner);
 
+            // Count badge when 2+ subscriptions occur on the same day
             if (subsToday.length > 1) {
-              const multi = document.createElement('span');
-              multi.className = 'cal-multi-dot';
-              multi.textContent = `+${subsToday.length - 1}`;
-              tile.appendChild(multi);
+              const cnt = document.createElement('span');
+              cnt.className = 'cal-multi-count';
+              cnt.textContent = String(subsToday.length);
+              stack.appendChild(cnt);
             }
-            cell.appendChild(tile);
+
+            cell.appendChild(stack);
           } else {
             const num = document.createElement('span');
             num.className = 'day-num';
@@ -2755,27 +3051,205 @@
             cell.appendChild(num);
           }
 
-          cell.addEventListener('click', () => {
-            if (subsToday.length > 0) {
-              state.selectedDay = (state.selectedDay === d) ? null : d;
-              renderAll();
-            } else {
-              openEditSheet(null, d);
-            }
-          });
-          grid.appendChild(cell);
+          if (interactive) {
+            cell.addEventListener('click', () => {
+              if (state.popoverDay === d) {
+                closeDayPopover();
+              } else if (subsToday.length > 0) {
+                openDayPopover(d, rowIndex);
+              } else {
+                closeDayPopover();
+                openEditSheet(null, d);
+              }
+            });
+          }
+          frag.appendChild(cell);
         }
 
+        // Always pad to exact 42 cells (6 rows) so paper height NEVER jumps between months!
         const rendered = firstDayOfWeek + totalDays;
-        const remainder = rendered % 7 === 0 ? 0 : 7 - (rendered % 7);
-        for (let i = 1; i <= remainder; i++) {
+        const trailing = Math.max(0, 42 - rendered);
+        for (let i = 1; i <= trailing; i++) {
           const cell = document.createElement('div');
           cell.className = 'cal-cell outside';
           cell.textContent = i;
-          grid.appendChild(cell);
+          frag.appendChild(cell);
+        }
+
+        grid.appendChild(frag);
+      }
+
+      // ==========================================
+      // Video-Style Floating Day Breakdown Popover
+      // ==========================================
+      function openDayPopover(day, rowIndex) {
+        state.popoverDay = day;
+        const page = document.getElementById('calendarPage');
+        page.classList.add('has-popover');
+        renderCalendarGrid(page, state.year, state.month, true);
+
+        const allDaySubs = getMonthSubscriptions(state.year, state.month)
+          .filter((s) => s.effectiveDay === day && (state.selectedCategory === 'ALL' || (s.category || 'その他') === state.selectedCategory));
+
+        const activeTotal = allDaySubs
+          .filter((s) => !s.paused)
+          .reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+
+        const dt = new Date(state.year, state.month, day);
+        const wd = WEEKDAYS_JA[dt.getDay()];
+        document.getElementById('dayPopDate').textContent = `${state.month + 1}月${day}日（${wd}）`;
+        document.getElementById('dayPopTotal').textContent = formatMoney(activeTotal);
+
+        const listEl = document.getElementById('dayPopList');
+        listEl.innerHTML = '';
+        allDaySubs.forEach((sub) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'day-pop-item' + (sub.paused ? ' paused' : '');
+          btn.innerHTML = `
+            <div class="day-pop-left">
+              <span class="day-pop-icon" style="background:${escapeHtml(sub.color || '#141417')}">${renderSubGlyphHtml(sub)}</span>
+              <span class="day-pop-name">
+                <span>${escapeHtml(sub.name)}</span>
+                ${sub.cycle === 'yearly' ? '<span class="sub-badge">年払い</span>' : ''}
+                ${sub.paused ? '<span class="sub-badge">停止中</span>' : ''}
+              </span>
+            </div>
+            <span class="day-pop-price">${formatMoney(sub.price)}</span>
+          `;
+          btn.addEventListener('click', () => {
+            closeDayPopover();
+            openEditSheet(sub);
+          });
+          listEl.appendChild(btn);
+        });
+
+        // Position Popover cleanly ABOVE the tapped week row (or BELOW if row 0 or 1 so it never clips!)
+        const pop = document.getElementById('dayPopover');
+        const gridWrap = document.getElementById('calGridWrap');
+        const anchorEl = gridWrap.querySelector(`.cal-cell[data-day="${day}"]`);
+        pop.style.top = '';
+        pop.style.bottom = '';
+        pop.classList.remove('pos-below');
+
+        if (anchorEl) {
+          const wrapH = gridWrap.offsetHeight;
+          const anchorTop = anchorEl.offsetTop;
+          const anchorH = anchorEl.offsetHeight;
+          if (rowIndex <= 1) {
+            pop.classList.add('pos-below');
+            pop.style.top = `${anchorTop + anchorH + 8}px`;
+          } else {
+            pop.style.bottom = `${wrapH - anchorTop + 8}px`;
+          }
+        }
+        requestAnimationFrame(() => pop.classList.add('open'));
+      }
+
+      function closeDayPopover(skipRender = false) {
+        if (state.popoverDay === null) return;
+        state.popoverDay = null;
+        const page = document.getElementById('calendarPage');
+        const pop = document.getElementById('dayPopover');
+        pop.classList.remove('open');
+        page.classList.remove('has-popover');
+        if (!skipRender) {
+          renderCalendarGrid(page, state.year, state.month, true);
         }
       }
 
+      // ==========================================
+      // Silky GPU-Composited Page Flip (Interruptible WAAPI + Swipe Drag)
+      // ==========================================
+      let activeFlipAnim = null;
+      let activeShadeAnim = null;
+
+      function cancelActiveFlip() {
+        if (activeFlipAnim) { activeFlipAnim.cancel(); activeFlipAnim = null; }
+        if (activeShadeAnim) { activeShadeAnim.cancel(); activeShadeAnim = null; }
+        const flipLayer = document.getElementById('calendarFlipLayer');
+        flipLayer.classList.remove('active');
+        flipLayer.style.transform = '';
+        flipLayer.style.opacity = '';
+        document.getElementById('underPageShade').style.opacity = '0';
+      }
+
+      function changeMonth(delta) {
+        if (!delta) return;
+        closeDayPopover(true);
+        cancelActiveFlip();
+        playFlipSound();
+
+        const oldYear = state.year;
+        const oldMonth = state.month;
+        const nextDate = new Date(state.year, state.month + delta, 1);
+        state.year = nextDate.getFullYear();
+        state.month = nextDate.getMonth();
+        state.expandedGroups.clear();
+
+        const page = document.getElementById('calendarPage');
+        const flipLayer = document.getElementById('calendarFlipLayer');
+        const underShade = document.getElementById('underPageShade');
+
+        if (REDUCED_MOTION || typeof flipLayer.animate !== 'function') {
+          renderCalendarGrid(page, state.year, state.month, true);
+          requestAnimationFrame(() => renderHeroAndList());
+          return;
+        }
+
+        const duration = 270;
+        const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+        if (delta > 0) {
+          // Forward: Render OLD month on top flip layer, NEW month underneath, peel old page UP smoothly
+          renderCalendarGrid(flipLayer, oldYear, oldMonth, false);
+          renderCalendarGrid(page, state.year, state.month, true);
+          flipLayer.classList.add('active');
+
+          activeFlipAnim = flipLayer.animate([
+            { transform: 'rotateX(0deg) translate3d(0, 0, 0)', opacity: 1 },
+            { transform: 'rotateX(48deg) translate3d(0, -4px, 0)', opacity: 0.92, offset: 0.55 },
+            { transform: 'rotateX(88deg) translate3d(0, -10px, 0)', opacity: 0 }
+          ], { duration, easing: ease, fill: 'forwards' });
+
+          activeShadeAnim = underShade.animate([
+            { opacity: 0.85 },
+            { opacity: 0 }
+          ], { duration, easing: 'ease-out', fill: 'forwards' });
+        } else {
+          // Backward: Keep OLD month visible underneath, drop NEW month DOWN onto spiral rings
+          renderCalendarGrid(flipLayer, state.year, state.month, false);
+          flipLayer.classList.add('active');
+
+          activeFlipAnim = flipLayer.animate([
+            { transform: 'rotateX(86deg) translate3d(0, -10px, 0)', opacity: 0 },
+            { transform: 'rotateX(22deg) translate3d(0, -2px, 0)', opacity: 0.95, offset: 0.55 },
+            { transform: 'rotateX(0deg) translate3d(0, 0, 0)', opacity: 1 }
+          ], { duration, easing: ease, fill: 'forwards' });
+
+          activeShadeAnim = underShade.animate([
+            { opacity: 0 },
+            { opacity: 0.7 }
+          ], { duration, easing: 'ease-in', fill: 'forwards' });
+
+          // Swap underneath grid cleanly right when landing completes
+          activeFlipAnim.onfinish = () => {
+            renderCalendarGrid(page, state.year, state.month, true);
+            cancelActiveFlip();
+          };
+        }
+
+        if (delta > 0) {
+          activeFlipAnim.onfinish = () => { cancelActiveFlip(); };
+        }
+
+        // Defer hero/list update by 1 frame so frame 0 of GPU flip is never blocked!
+        requestAnimationFrame(() => renderHeroAndList());
+      }
+
+      // ==========================================
+      // Hero Total & Upcoming Grouped List
+      // ==========================================
       function renderCategoryFilterStrip(allMonthSubs) {
         const strip = document.getElementById('catFilterStrip');
         strip.innerHTML = '';
@@ -2792,8 +3266,9 @@
           btn.className = 'cat-pill' + (state.selectedCategory === key ? ' active' : '');
           btn.innerHTML = `${dotColor ? `<span class="cat-dot" style="background:${dotColor}"></span>` : ''}${escapeHtml(label)}<span class="cat-count">${count}</span>`;
           btn.addEventListener('click', () => {
+            closeDayPopover();
             state.selectedCategory = key;
-            renderAll();
+            renderCalendarView();
           });
           return btn;
         };
@@ -2805,6 +3280,23 @@
             strip.appendChild(makePill(cat, cat, cnt, getCategoryColor(cat)));
           }
         });
+      }
+
+      function renderSkeletonList(listEl) {
+        listEl.innerHTML = '';
+        for (let i = 0; i < 4; i++) {
+          const row = document.createElement('div');
+          row.className = 'skeleton-row';
+          row.innerHTML = `
+            <div class="skel-block skel-avatar"></div>
+            <div class="skel-lines">
+              <div class="skel-block skel-l1"></div>
+              <div class="skel-block skel-l2"></div>
+            </div>
+            <div class="skel-block skel-price"></div>
+          `;
+          listEl.appendChild(row);
+        }
       }
 
       function renderHeroAndList() {
@@ -2855,25 +3347,17 @@
         renderOdometer(formatMoney(heroTotal));
         document.getElementById('heroSubtitle').textContent = heroSubText;
         document.getElementById('heroCountPill').textContent = `${heroCount}件`;
-
         renderCategoryFilterStrip(allMonthSubs);
 
-        // Filter & Sort List
-        const filterBtn = document.getElementById('clearDayFilter');
-        const dayAddCta = document.getElementById('dayAddCta');
-        let listItems = scopedMonthSubs.slice();
+        document.getElementById('listTitle').textContent = isCurrentMonth ? 'Upcoming' : `${monthZero + 1}月の内訳`;
+        const listEl = document.getElementById('subList');
 
-        if (state.selectedDay !== null) {
-          listItems = listItems.filter((s) => s.effectiveDay === state.selectedDay);
-          filterBtn.style.display = 'inline-flex';
-          filterBtn.textContent = `${monthZero + 1}/${state.selectedDay} のみ ×`;
-          dayAddCta.style.display = 'inline-flex';
-          dayAddCta.textContent = `＋ ${monthZero + 1}月${state.selectedDay}日にサブスクを追加`;
-        } else {
-          filterBtn.style.display = 'none';
-          dayAddCta.style.display = 'none';
+        if (state.isLoadingList) {
+          renderSkeletonList(listEl);
+          return;
         }
 
+        let listItems = scopedMonthSubs.slice();
         const q = state.searchQuery.trim().toLowerCase();
         if (q) {
           listItems = listItems.filter((s) =>
@@ -2883,73 +3367,250 @@
           );
         }
 
-        if (state.sortBy === 'price') {
-          listItems.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
-        } else if (state.sortBy === 'name') {
-          listItems.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
-        } else {
-          listItems.sort((a, b) => {
-            if (isCurrentMonth && state.selectedDay === null) {
-              const aUpcoming = a.effectiveDay >= todayDate ? 0 : 1;
-              const bUpcoming = b.effectiveDay >= todayDate ? 0 : 1;
-              if (aUpcoming !== bUpcoming) return aUpcoming - bUpcoming;
-            }
-            return a.effectiveDay - b.effectiveDay;
-          });
-        }
-
-        document.getElementById('listTitle').textContent = isCurrentMonth ? 'Upcoming' : `${monthZero + 1}月の内訳`;
-        const listEl = document.getElementById('subList');
         listEl.innerHTML = '';
 
+        // Empty State with actionable CTA
         if (listItems.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'empty-state';
-          empty.textContent = q
-            ? `「${state.searchQuery}」に一致するサブスクが見つかりません`
-            : state.selectedDay
-              ? `${monthZero + 1}月${state.selectedDay}日のサブスクはありません`
-              : '該当するサブスクはありません。「＋ 追加」から登録できます。';
+          const hasFilter = Boolean(q) || state.selectedCategory !== 'ALL';
+          empty.innerHTML = `
+            <div class="empty-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </div>
+            <div class="empty-title">${hasFilter ? '条件に一致するサブスクがありません' : 'この月のサブスクはまだありません'}</div>
+            <div class="empty-desc">${hasFilter ? '検索キーワードやカテゴリ絞り込みを解除してすべて表示できます。' : '利用中のサブスクリプションを登録すると、カレンダーと合計金額に自動反映されます。'}</div>
+          `;
+          const cta = document.createElement('button');
+          cta.type = 'button';
+          cta.className = 'empty-cta';
+          if (hasFilter) {
+            cta.textContent = '絞り込みを解除';
+            cta.addEventListener('click', () => {
+              state.searchQuery = '';
+              state.selectedCategory = 'ALL';
+              document.getElementById('searchInput').value = '';
+              document.getElementById('searchClear').classList.remove('show');
+              renderCalendarView();
+            });
+          } else {
+            cta.textContent = '＋ サブスクを追加';
+            cta.addEventListener('click', () => openEditSheet(null));
+          }
+          empty.appendChild(cta);
           listEl.appendChild(empty);
           return;
         }
 
-        listItems.forEach((sub) => {
-          const row = document.createElement('div');
-          row.className = 'sub-row' + (sub.paused ? ' paused' : '');
-          const dt = new Date(year, monthZero, sub.effectiveDay);
-          const weekday = WEEKDAYS_JA[dt.getDay()];
+        // Video-Style Grouped Day Rendering when sorted by Date and not searching
+        const useDayGrouping = (state.sortBy === 'date' && !q);
+
+        if (useDayGrouping) {
+          const dayMap = new Map();
+          listItems.forEach((s) => {
+            if (!dayMap.has(s.effectiveDay)) dayMap.set(s.effectiveDay, []);
+            dayMap.get(s.effectiveDay).push(s);
+          });
+
+          const sortedDays = Array.from(dayMap.keys()).sort((a, b) => {
+            if (isCurrentMonth) {
+              const aUp = a >= todayDate ? 0 : 1;
+              const bUp = b >= todayDate ? 0 : 1;
+              if (aUp !== bUp) return aUp - bUp;
+            }
+            return a - b;
+          });
+
+          sortedDays.forEach((day) => {
+            const group = dayMap.get(day);
+            if (group.length === 1) {
+              listEl.appendChild(createSingleSubRow(group[0], year, monthZero, isCurrentMonth, todayDate));
+            } else {
+              listEl.appendChild(createGroupedDayCard(day, group, year, monthZero, isCurrentMonth, todayDate));
+            }
+          });
+        } else {
+          if (state.sortBy === 'price') {
+            listItems.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+          } else if (state.sortBy === 'name') {
+            listItems.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+          } else {
+            listItems.sort((a, b) => a.effectiveDay - b.effectiveDay);
+          }
+          listItems.forEach((sub) => {
+            listEl.appendChild(createSingleSubRow(sub, year, monthZero, isCurrentMonth, todayDate));
+          });
+        }
+      }
+
+      function createSingleSubRow(sub, year, monthZero, isCurrentMonth, todayDate) {
+        const row = document.createElement('div');
+        row.className = 'sub-row' + (sub.paused ? ' paused' : '');
+        const dt = new Date(year, monthZero, sub.effectiveDay);
+        const weekday = WEEKDAYS_JA[dt.getDay()];
+        const cat = sub.category || 'その他';
+        const catCol = getCategoryColor(cat);
+        const cycleBadge = sub.cycle === 'yearly' ? '<span class="sub-badge">年払い</span>' : '';
+        const pausedBadge = sub.paused ? '<span class="sub-badge">停止中</span>' : '';
+        const isPaid = isCurrentMonth && sub.effectiveDay < todayDate && !sub.paused;
+
+        row.innerHTML = `
+          <div class="sub-row-left">
+            <div class="sub-avatar" style="background:${escapeHtml(sub.color || '#141417')}">${renderSubGlyphHtml(sub)}</div>
+            <div class="sub-info">
+              <div class="sub-name">${escapeHtml(sub.name)} ${cycleBadge} ${pausedBadge}</div>
+              <div class="sub-meta-row">
+                <span>${monthZero + 1}月${sub.effectiveDay}日（${weekday}）</span>
+                <span>·</span>
+                <span class="sub-cat-tag"><span class="cat-dot" style="background:${catCol}"></span>${escapeHtml(cat)}</span>
+                ${sub.note ? `<span>· ${escapeHtml(sub.note)}</span>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="sub-price-col">
+            <div>
+              <div class="sub-price">${formatMoney(sub.price)}</div>
+              ${isPaid ? '<div class="sub-price-sub">支払済</div>' : (sub.cycle === 'yearly' ? `<div class="sub-price-sub">月換算 ${formatMoney(sub.price / 12)}</div>` : '')}
+            </div>
+          </div>
+        `;
+        row.addEventListener('click', () => openEditSheet(sub));
+        return row;
+      }
+
+      function createGroupedDayCard(day, groupSubs, year, monthZero, isCurrentMonth, todayDate) {
+        const groupKey = `${year}-${monthZero}-${day}`;
+        const isExpanded = state.expandedGroups.has(groupKey);
+        const card = document.createElement('div');
+        card.className = 'sub-group-card' + (isExpanded ? ' expanded' : '');
+
+        const dt = new Date(year, monthZero, day);
+        const weekday = WEEKDAYS_JA[dt.getDay()];
+        const activeGroup = groupSubs.filter((s) => !s.paused);
+        const total = activeGroup.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+        const isPaid = isCurrentMonth && day < todayDate && activeGroup.length > 0;
+        const previewNames = groupSubs.slice(0, 2).map((s) => s.name).join('・') + (groupSubs.length > 2 ? ` 他` : '');
+
+        // Stacked mini-icon deck (up to 3 overlapping icons)
+        const stackIconsHtml = groupSubs.slice(0, 3).map((s, idx) =>
+          `<div class="group-mini-tile idx-${idx}" style="background:${escapeHtml(s.color || '#141417')}">${renderSubGlyphHtml(s)}</div>`
+        ).join('');
+
+        const header = document.createElement('button');
+        header.type = 'button';
+        header.className = 'sub-group-header';
+        header.setAttribute('aria-expanded', String(isExpanded));
+        header.innerHTML = `
+          <div class="sub-row-left">
+            <div class="group-stack-avatar">${stackIconsHtml}</div>
+            <div class="sub-info">
+              <div class="sub-name">${groupSubs.length}件のサブスク</div>
+              <div class="sub-meta-row">
+                <span>${monthZero + 1}月${day}日（${weekday}）</span>
+                <span>·</span>
+                <span>${escapeHtml(previewNames)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="sub-price-col">
+            <div>
+              <div class="sub-price">${formatMoney(total)}</div>
+              ${isPaid ? '<div class="sub-price-sub">支払済</div>' : ''}
+            </div>
+            <svg class="group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+        `;
+        header.addEventListener('click', () => {
+          if (state.expandedGroups.has(groupKey)) {
+            state.expandedGroups.delete(groupKey);
+            card.classList.remove('expanded');
+            header.setAttribute('aria-expanded', 'false');
+          } else {
+            state.expandedGroups.add(groupKey);
+            card.classList.add('expanded');
+            header.setAttribute('aria-expanded', 'true');
+          }
+        });
+
+        const bodyWrap = document.createElement('div');
+        bodyWrap.className = 'sub-group-body-wrap';
+        const body = document.createElement('div');
+        body.className = 'sub-group-body';
+        const inner = document.createElement('div');
+        inner.className = 'sub-group-inner';
+
+        groupSubs.forEach((sub) => {
+          const child = document.createElement('div');
+          child.className = 'sub-group-child' + (sub.paused ? ' paused' : '');
           const cat = sub.category || 'その他';
           const catCol = getCategoryColor(cat);
-          const cycleBadge = sub.cycle === 'yearly' ? '<span class="sub-badge">年払い</span>' : '';
-          const pausedBadge = sub.paused ? '<span class="sub-badge">停止中</span>' : '';
-          const isPaid = isCurrentMonth && sub.effectiveDay < todayDate && !sub.paused;
-
-          row.innerHTML = `
+          child.innerHTML = `
             <div class="sub-row-left">
-              <div class="sub-avatar" style="background:${escapeHtml(sub.color || '#141417')}">${renderSubGlyphHtml(sub)}</div>
+              <div class="sub-group-child-icon" style="background:${escapeHtml(sub.color || '#141417')}">${renderSubGlyphHtml(sub)}</div>
               <div class="sub-info">
-                <div class="sub-name">${escapeHtml(sub.name)} ${cycleBadge} ${pausedBadge}</div>
-                <div class="sub-meta-row">
-                  <span>${monthZero + 1}月${sub.effectiveDay}日（${weekday}）</span>
-                  <span>·</span>
+                <div class="sub-name" style="font-size:13px;">
+                  ${escapeHtml(sub.name)}
+                  ${sub.cycle === 'yearly' ? '<span class="sub-badge">年払い</span>' : ''}
+                  ${sub.paused ? '<span class="sub-badge">停止中</span>' : ''}
+                </div>
+                <div class="sub-meta-row" style="font-size:11px;">
                   <span class="sub-cat-tag"><span class="cat-dot" style="background:${catCol}"></span>${escapeHtml(cat)}</span>
                   ${sub.note ? `<span>· ${escapeHtml(sub.note)}</span>` : ''}
                 </div>
               </div>
             </div>
-            <div class="sub-price-col">
-              <div class="sub-price">${formatMoney(sub.price)}</div>
-              ${isPaid ? '<div class="sub-price-sub">支払済</div>' : (sub.cycle === 'yearly' ? `<div class="sub-price-sub">月換算 ${formatMoney(sub.price / 12)}</div>` : '')}
-            </div>
+            <div class="sub-price" style="font-size:14px;">${formatMoney(sub.price)}</div>
           `;
-          row.addEventListener('click', () => openEditSheet(sub));
-          listEl.appendChild(row);
+          child.addEventListener('click', () => openEditSheet(sub));
+          inner.appendChild(child);
         });
+
+        const actions = document.createElement('div');
+        actions.className = 'sub-group-actions';
+
+        const btnCalPeek = document.createElement('button');
+        btnCalPeek.type = 'button';
+        btnCalPeek.className = 'micro-link-btn';
+        btnCalPeek.textContent = 'カレンダーで開く';
+        btnCalPeek.addEventListener('click', () => {
+          const firstDayOfWeek = (new Date(year, monthZero, 1).getDay() + 6) % 7;
+          const rowIndex = Math.floor((firstDayOfWeek + (day - 1)) / 7);
+          openDayPopover(day, rowIndex);
+          document.getElementById('calendarStage').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        const btnAddSameDay = document.createElement('button');
+        btnAddSameDay.type = 'button';
+        btnAddSameDay.className = 'micro-link-btn';
+        btnAddSameDay.textContent = `＋ ${day}日に追加`;
+        btnAddSameDay.addEventListener('click', () => openEditSheet(null, day));
+
+        actions.appendChild(btnCalPeek);
+        actions.appendChild(btnAddSameDay);
+        inner.appendChild(actions);
+
+        body.appendChild(inner);
+        bodyWrap.appendChild(body);
+        card.appendChild(header);
+        card.appendChild(bodyWrap);
+        return card;
+      }
+
+      function renderCalendarView() {
+        renderCalendarGrid(document.getElementById('calendarPage'), state.year, state.month, true);
+        renderHeroAndList();
+      }
+
+      function renderCurrentView() {
+        if (state.activeView === 'analytics') {
+          renderAnalytics();
+        } else {
+          renderCalendarView();
+        }
       }
 
       // ==========================================
-      // Analytics & Interactive Charts Rendering
+      // Analytics & Interactive Charts (Lazy Rendered Only When Visible!)
       // ==========================================
       function renderAnalytics() {
         const active = state.subscriptions.filter((s) => !s.paused);
@@ -2987,7 +3648,6 @@
         const r = 74;
         const circumference = 2 * Math.PI * r;
 
-        // Background track
         const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         bgCircle.setAttribute('cx', '100');
         bgCircle.setAttribute('cy', '100');
@@ -2997,24 +3657,19 @@
         bgCircle.setAttribute('stroke-width', '24');
         svg.appendChild(bgCircle);
 
-        if (state.selectedDonutCat && !catTotals[state.selectedDonutCat]) {
-          state.selectedDonutCat = null;
-        }
+        if (state.selectedDonutCat && !catTotals[state.selectedDonutCat]) state.selectedDonutCat = null;
 
-        const updateCenter = () => {
-          const sel = state.selectedDonutCat;
-          if (sel && catTotals[sel]) {
-            const pct = totalMonthly > 0 ? Math.round((catTotals[sel] / totalMonthly) * 100) : 0;
-            document.getElementById('donutCenterLabel').textContent = sel;
-            document.getElementById('donutCenterVal').textContent = formatMoney(catTotals[sel]);
-            document.getElementById('donutCenterSub').textContent = `${catCounts[sel]}件 · ${pct}%`;
-          } else {
-            document.getElementById('donutCenterLabel').textContent = '月額換算合計';
-            document.getElementById('donutCenterVal').textContent = formatMoney(totalMonthly);
-            document.getElementById('donutCenterSub').textContent = `${totalCount}件稼働中`;
-          }
-        };
-        updateCenter();
+        const sel = state.selectedDonutCat;
+        if (sel && catTotals[sel]) {
+          const pct = totalMonthly > 0 ? Math.round((catTotals[sel] / totalMonthly) * 100) : 0;
+          document.getElementById('donutCenterLabel').textContent = sel;
+          document.getElementById('donutCenterVal').textContent = formatMoney(catTotals[sel]);
+          document.getElementById('donutCenterSub').textContent = `${catCounts[sel]}件 · ${pct}%`;
+        } else {
+          document.getElementById('donutCenterLabel').textContent = '月額換算合計';
+          document.getElementById('donutCenterVal').textContent = formatMoney(totalMonthly);
+          document.getElementById('donutCenterSub').textContent = `${totalCount}件稼働中`;
+        }
 
         if (entries.length === 0 || totalMonthly <= 0) {
           legend.innerHTML = '<div class="empty-state" style="padding:18px;">集計対象となるアクティブなサブスクがありません</div>';
@@ -3092,9 +3747,7 @@
           const heightPct = item.sum > 0 ? Math.max(8, Math.round((item.sum / maxSum) * 100)) : 3;
 
           col.innerHTML = `
-            <div class="bar-track">
-              <div class="bar-fill" style="height:${heightPct}%"></div>
-            </div>
+            <div class="bar-track"><div class="bar-fill" style="height:${heightPct}%"></div></div>
             <span class="bar-label">${item.month + 1}</span>
           `;
           col.addEventListener('click', () => {
@@ -3145,50 +3798,18 @@
         });
       }
 
-      function renderAll() {
-        renderCalendarGrid(document.getElementById('calendarPage'), state.year, state.month);
-        renderHeroAndList();
-        renderAnalytics();
-      }
-
       // ==========================================
-      // 3D Page Flip Transition
-      // ==========================================
-      let isFlipping = false;
-      function changeMonth(delta) {
-        if (isFlipping) return;
-        isFlipping = true;
-        playFlipSound();
-
-        const book = document.getElementById('calendarBook');
-        const currentPage = document.getElementById('calendarPage');
-        const clone = currentPage.cloneNode(true);
-        clone.removeAttribute('id');
-        clone.classList.add('flip-overlay');
-
-        const nextDate = new Date(state.year, state.month + delta, 1);
-        state.year = nextDate.getFullYear();
-        state.month = nextDate.getMonth();
-        state.selectedDay = null;
-
-        if (delta > 0) {
-          book.appendChild(clone);
-          renderAll();
-          clone.classList.add('flip-out-next');
-          clone.addEventListener('animationend', () => { clone.remove(); isFlipping = false; }, { once: true });
-        } else {
-          renderCalendarGrid(clone, state.year, state.month);
-          book.appendChild(clone);
-          clone.classList.add('flip-in-prev');
-          clone.addEventListener('animationend', () => { renderAll(); clone.remove(); isFlipping = false; }, { once: true });
-        }
-      }
-
-      // ==========================================
-      // Bottom Sheets & Forms
+      // Sheets, Forms & Inline Validation
       // ==========================================
       function openSheet(id) { document.getElementById(id).classList.add('open'); }
       function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
+
+      function clearFieldErrors() {
+        ['fieldName', 'fieldPrice', 'fieldDay', 'fieldCloudUrl'].forEach((fid) => {
+          const el = document.getElementById(fid);
+          if (el) el.classList.remove('has-error');
+        });
+      }
 
       function renderIconPreview() {
         const tile = document.getElementById('iconPreviewTile');
@@ -3235,7 +3856,6 @@
       function renderIconPicker() {
         const grid = document.getElementById('iconPickerGrid');
         grid.innerHTML = '';
-
         Object.entries(ICONS).forEach(([key, svgHtml]) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -3288,6 +3908,7 @@
               document.getElementById('subGlyph').value = p.glyph;
             }
             state.selectedColor = p.color;
+            clearFieldErrors();
             renderIconPicker();
             renderSwatches();
             renderIconPreview();
@@ -3297,9 +3918,8 @@
       }
 
       function openEditSheet(sub = null, defaultDay = null) {
-        state.deleteArmed = false;
+        clearFieldErrors();
         const delBtn = document.getElementById('btnDeleteSub');
-        delBtn.textContent = '削除';
         document.getElementById('priceLabel').textContent = state.settings.currency === 'USD' ? '金額（$）' : '金額（¥）';
 
         if (sub) {
@@ -3374,14 +3994,31 @@
           del.className = 'cat-del-btn';
           del.textContent = '×';
           del.title = 'カテゴリを削除';
-          del.addEventListener('click', async () => {
-            const next = customs.filter((x) => x !== c);
-            state.settings.customCategories = JSON.stringify(next);
-            if (state.selectedCategory === c) state.selectedCategory = 'ALL';
-            renderCategoryManager();
-            renderAll();
-            await pushToCloud(true);
-            showToast(`カテゴリ「${c}」を削除しました`);
+          del.addEventListener('click', () => {
+            openConfirmDialog({
+              title: 'カテゴリを削除',
+              desc: `カスタムカテゴリ「${c}」を削除しますか？`,
+              confirmText: '削除する',
+              onConfirm: async () => {
+                const prevCustoms = state.settings.customCategories;
+                const next = customs.filter((x) => x !== c);
+                state.settings.customCategories = JSON.stringify(next);
+                if (state.selectedCategory === c) state.selectedCategory = 'ALL';
+                renderCategoryManager();
+                renderCurrentView();
+                await pushToCloud(true);
+                showToast(`カテゴリ「${c}」を削除しました`, {
+                  undoLabel: '元に戻す',
+                  onUndo: async () => {
+                    state.settings.customCategories = prevCustoms;
+                    renderCategoryManager();
+                    renderCurrentView();
+                    await pushToCloud(true);
+                    showToast(`カテゴリ「${c}」を元に戻しました`);
+                  }
+                });
+              }
+            });
           });
           el.appendChild(del);
           list.appendChild(el);
@@ -3389,6 +4026,7 @@
       }
 
       function openInfoSheet() {
+        clearFieldErrors();
         document.getElementById('darkModeToggle').checked = state.settings.theme === 'dark';
         document.getElementById('btnCurrencyToggle').textContent = state.settings.currency === 'USD' ? '$ USD' : '¥ JPY';
         document.getElementById('soundToggle').checked = Boolean(state.settings.soundEnabled);
@@ -3442,40 +4080,59 @@
       }
 
       // ==========================================
-      // Event Bindings
+      // Navigation & Event Bindings
       // ==========================================
       function switchView(viewName) {
+        closeDayPopover();
         state.activeView = viewName;
-        const seg = document.getElementById('viewSeg');
-        seg.setAttribute('data-active', viewName);
-        seg.querySelectorAll('.seg-btn').forEach((btn) => {
-          const active = btn.dataset.view === viewName;
-          btn.classList.toggle('active', active);
-          btn.setAttribute('aria-selected', String(active));
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.nav === viewName);
         });
         document.getElementById('viewCalendar').classList.toggle('active', viewName === 'calendar');
         document.getElementById('viewAnalytics').classList.toggle('active', viewName === 'analytics');
         if (viewName === 'analytics') renderAnalytics();
+        else renderCalendarView();
       }
 
       function bindEvents() {
-        // View Switcher
-        document.querySelectorAll('#viewSeg .seg-btn').forEach((btn) => {
-          btn.addEventListener('click', () => switchView(btn.dataset.view));
+        // Unified Navigation (Mobile Bottom Tab Bar + Desktop Sidebar)
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.addEventListener('click', () => switchView(btn.dataset.nav));
         });
+        document.getElementById('mobileAddBtn').addEventListener('click', () => openEditSheet(null, state.popoverDay));
+        document.getElementById('sbAddBtn').addEventListener('click', () => openEditSheet(null, state.popoverDay));
+        document.getElementById('btnInfo').addEventListener('click', openInfoSheet);
+        document.getElementById('mobileSettingsBtn').addEventListener('click', openInfoSheet);
+        document.getElementById('sbSettingsBtn').addEventListener('click', openInfoSheet);
 
-        // Calendar navigation
+        const handleSyncTap = () => {
+          if (IS_GAS_HOSTED || state.cloudConfig.url) pullFromCloud(true, true);
+          else openInfoSheet();
+        };
+        document.getElementById('syncPill').addEventListener('click', handleSyncTap);
+        document.getElementById('syncPillDesktop').addEventListener('click', handleSyncTap);
+
+        // Calendar Navigation
         document.getElementById('btnPrevMonth').addEventListener('click', () => changeMonth(-1));
         document.getElementById('btnNextMonth').addEventListener('click', () => changeMonth(1));
         document.getElementById('calMonthLabel').addEventListener('click', () => {
+          closeDayPopover(true);
           state.year = now.getFullYear();
           state.month = now.getMonth();
-          state.selectedDay = null;
-          renderAll();
+          renderCalendarView();
           showToast('今月に戻りました');
         });
 
-        // Hero mode toggle (remaining <-> full month)
+        // Day Popover Actions
+        document.getElementById('calFocusScrim').addEventListener('click', () => closeDayPopover());
+        document.getElementById('dayPopCloseBtn').addEventListener('click', () => closeDayPopover());
+        document.getElementById('dayPopAddBtn').addEventListener('click', () => {
+          const d = state.popoverDay;
+          closeDayPopover();
+          openEditSheet(null, d);
+        });
+
+        // Hero Mode Toggle
         document.getElementById('heroModeToggle').addEventListener('click', () => {
           if (state.year === now.getFullYear() && state.month === now.getMonth()) {
             state.heroMode = state.heroMode === 'remaining' ? 'full' : 'remaining';
@@ -3483,16 +4140,14 @@
           }
         });
 
-        // Bar chart jump to month
+        // Analytics Bar Chart Jump
         document.getElementById('barJumpBtn').addEventListener('click', () => {
           state.year = now.getFullYear();
           state.month = state.selectedBarMonth;
-          state.selectedDay = null;
-          renderAll();
           switchView('calendar');
         });
 
-        // Search input
+        // Search & Sort
         const searchInput = document.getElementById('searchInput');
         const searchClear = document.getElementById('searchClear');
         searchInput.addEventListener('input', (e) => {
@@ -3506,34 +4161,25 @@
           searchClear.classList.remove('show');
           renderHeroAndList();
         });
-
-        // FAB & Day Add CTA & Settings
-        document.getElementById('fabAdd').addEventListener('click', () => openEditSheet(null, state.selectedDay));
-        document.getElementById('dayAddCta').addEventListener('click', () => openEditSheet(null, state.selectedDay));
-        document.getElementById('btnInfo').addEventListener('click', openInfoSheet);
-        document.getElementById('syncPill').addEventListener('click', () => {
-          if (IS_GAS_HOSTED || state.cloudConfig.url) pullFromCloud(true);
-          else openInfoSheet();
-        });
-
-        document.getElementById('clearDayFilter').addEventListener('click', () => {
-          state.selectedDay = null;
-          renderAll();
-        });
-
         document.getElementById('sortSelect').addEventListener('change', (e) => {
           state.sortBy = e.target.value;
           renderHeroAndList();
         });
 
+        // Edit Form Live Preview & Clear Inline Error
+        document.getElementById('subName').addEventListener('input', () => {
+          document.getElementById('fieldName').classList.remove('has-error');
+          renderIconPreview();
+        });
+        document.getElementById('subPrice').addEventListener('input', () => {
+          document.getElementById('fieldPrice').classList.remove('has-error');
+        });
+        document.getElementById('subDay').addEventListener('input', () => {
+          document.getElementById('fieldDay').classList.remove('has-error');
+        });
         document.getElementById('subCycle').addEventListener('change', (e) => {
           document.getElementById('startMonthField').style.display = e.target.value === 'yearly' ? 'block' : 'none';
         });
-
-        document.getElementById('subName').addEventListener('input', () => {
-          renderIconPreview();
-        });
-
         document.getElementById('subGlyph').addEventListener('input', (e) => {
           if (e.target.value.trim()) {
             state.selectedIconKey = '';
@@ -3543,16 +4189,15 @@
           renderIconPreview();
         });
 
+        // Photo Picker
         document.getElementById('btnPickPhoto').addEventListener('click', () => {
           document.getElementById('subPhotoInput').click();
         });
-
         document.getElementById('btnClearPhoto').addEventListener('click', () => {
           state.selectedPhotoDataUrl = '';
           renderIconPreview();
           showToast('写真アイコンを解除しました');
         });
-
         document.getElementById('subPhotoInput').addEventListener('change', async (e) => {
           const file = e.target.files && e.target.files[0];
           e.target.value = '';
@@ -3561,6 +4206,7 @@
             showToast('画像ファイル（JPG / PNG / WebP等）を選んでください', true);
             return;
           }
+          setLoadingOverlay(true, '写真を最適化中…');
           try {
             const result = await compressImageToDataUrl(file);
             state.selectedPhotoDataUrl = result.dataUrl;
@@ -3571,30 +4217,48 @@
             showToast(`写真をセットしました（${result.dim}px / 約${result.kb}KB）`);
           } catch (err) {
             showToast(err.message || '写真の読み込みに失敗しました', true);
+          } finally {
+            setLoadingOverlay(false);
           }
         });
 
-        // Close sheets
+        // Sheets & Dialog Close
         document.querySelectorAll('[data-close]').forEach((btn) => {
           btn.addEventListener('click', () => closeSheet(btn.dataset.close));
         });
         document.querySelectorAll('.sheet-backdrop').forEach((bd) => {
           bd.addEventListener('click', (e) => { if (e.target === bd) closeSheet(bd.id); });
         });
+        document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirmDialog);
+        document.getElementById('confirmDialog').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) closeConfirmDialog();
+        });
+        document.getElementById('confirmOkBtn').addEventListener('click', async () => {
+          const cb = state.confirmCallback;
+          closeConfirmDialog();
+          if (typeof cb === 'function') await cb();
+        });
 
-        // Form submit
+        // Submit Form with Inline Validation
         document.getElementById('subForm').addEventListener('submit', async (e) => {
           e.preventDefault();
+          clearFieldErrors();
           const name = document.getElementById('subName').value.trim();
-          const price = Number(document.getElementById('subPrice').value);
-          const day = Math.min(31, Math.max(1, Math.round(Number(document.getElementById('subDay').value) || 1)));
+          const priceRaw = document.getElementById('subPrice').value;
+          const price = Number(priceRaw);
+          const dayRaw = document.getElementById('subDay').value;
+          const dayNum = Number(dayRaw);
 
-          if (!name || Number.isNaN(price) || price < 0) {
+          let hasErr = false;
+          if (!name) { document.getElementById('fieldName').classList.add('has-error'); hasErr = true; }
+          if (priceRaw === '' || Number.isNaN(price) || price < 0) { document.getElementById('fieldPrice').classList.add('has-error'); hasErr = true; }
+          if (dayRaw === '' || Number.isNaN(dayNum) || dayNum < 1 || dayNum > 31) { document.getElementById('fieldDay').classList.add('has-error'); hasErr = true; }
+
+          if (hasErr) {
             const panel = document.querySelector('#editSheet .sheet-panel');
             panel.classList.remove('shake');
             void panel.offsetWidth;
             panel.classList.add('shake');
-            showToast('サービス名と正しい金額を入力してください', true);
             return;
           }
 
@@ -3602,16 +4266,14 @@
           const customGlyph = document.getElementById('subGlyph').value.trim();
           const finalGlyph = (state.selectedPhotoDataUrl && isSafePhotoDataUrl(state.selectedPhotoDataUrl))
             ? state.selectedPhotoDataUrl
-            : (state.selectedIconKey
-                ? ('icon:' + state.selectedIconKey)
-                : (customGlyph || name.slice(0, 2)).slice(0, 2));
+            : (state.selectedIconKey ? ('icon:' + state.selectedIconKey) : (customGlyph || name.slice(0, 2)).slice(0, 2));
 
           const record = {
             id: existingId || ('sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
             name,
             price,
             currency: state.settings.currency,
-            day,
+            day: Math.round(dayNum),
             cycle: document.getElementById('subCycle').value,
             startMonth: Number(document.getElementById('subStartMonth').value) || 1,
             category: document.getElementById('subCategory').value,
@@ -3630,26 +4292,40 @@
           }
 
           closeSheet('editSheet');
-          renderAll();
+          renderCurrentView();
           await pushToCloud(false);
         });
 
-        // Two-step delete
-        document.getElementById('btnDeleteSub').addEventListener('click', async () => {
-          const btn = document.getElementById('btnDeleteSub');
-          if (!state.deleteArmed) {
-            state.deleteArmed = true;
-            btn.textContent = '本当に削除？';
-            return;
-          }
+        // Delete with Confirmation Dialog + Undo Toast
+        document.getElementById('btnDeleteSub').addEventListener('click', () => {
           const id = document.getElementById('subId').value;
-          state.subscriptions = state.subscriptions.filter((s) => s.id !== id);
-          closeSheet('editSheet');
-          renderAll();
-          await pushToCloud(false);
+          const targetIdx = state.subscriptions.findIndex((s) => s.id === id);
+          if (targetIdx < 0) return;
+          const deletedSub = Object.assign({}, state.subscriptions[targetIdx]);
+
+          openConfirmDialog({
+            title: 'サブスクリプションを削除',
+            desc: `「${deletedSub.name}」を削除しますか？削除直後ならトーストから元に戻せます。`,
+            confirmText: '削除する',
+            onConfirm: async () => {
+              state.subscriptions.splice(targetIdx, 1);
+              closeSheet('editSheet');
+              renderCurrentView();
+              await pushToCloud(true);
+              showToast(`「${deletedSub.name}」を削除しました`, {
+                undoLabel: '元に戻す',
+                onUndo: async () => {
+                  state.subscriptions.splice(Math.min(targetIdx, state.subscriptions.length), 0, deletedSub);
+                  renderCurrentView();
+                  await pushToCloud(true);
+                  showToast(`「${deletedSub.name}」を復元しました`);
+                }
+              });
+            }
+          });
         });
 
-        // Add custom category
+        // Custom Category Add
         document.getElementById('btnAddCategory').addEventListener('click', async () => {
           const input = document.getElementById('newCatInput');
           const val = input.value.trim();
@@ -3662,31 +4338,32 @@
           state.settings.customCategories = JSON.stringify(next);
           input.value = '';
           renderCategoryManager();
-          renderAll();
+          renderCurrentView();
           await pushToCloud(true);
           showToast(`カテゴリ「${val}」を追加しました`);
         });
 
-        // Display settings
+        // Settings Toggles
         document.getElementById('darkModeToggle').addEventListener('change', async (e) => {
           state.settings.theme = e.target.checked ? 'dark' : 'light';
           applyTheme(state.settings.theme);
           await pushToCloud(true);
         });
-
         document.getElementById('btnCurrencyToggle').addEventListener('click', async () => {
           state.settings.currency = state.settings.currency === 'JPY' ? 'USD' : 'JPY';
           document.getElementById('btnCurrencyToggle').textContent = state.settings.currency === 'USD' ? '$ USD' : '¥ JPY';
-          renderAll();
+          renderCurrentView();
           await pushToCloud(true);
         });
-
         document.getElementById('soundToggle').addEventListener('change', async (e) => {
           state.settings.soundEnabled = e.target.checked;
           await pushToCloud(true);
         });
 
-        // Cloud Config
+        // Cloud Config with Inline URL Validation & Loading Overlay
+        document.getElementById('cloudUrl').addEventListener('input', () => {
+          document.getElementById('fieldCloudUrl').classList.remove('has-error');
+        });
         document.getElementById('btnSaveCloudConfig').addEventListener('click', async () => {
           const url = document.getElementById('cloudUrl').value.trim();
           const token = document.getElementById('cloudToken').value.trim();
@@ -3697,13 +4374,19 @@
             showToast('クラウド連携を解除しました');
             return;
           }
+          if (!/^https:\/\/script\.google\.com\//.test(url)) {
+            document.getElementById('fieldCloudUrl').classList.add('has-error');
+            return;
+          }
           state.cloudConfig = { url, token };
           saveLocal();
-          const loaded = await pullFromCloud(false);
+          setLoadingOverlay(true, 'クラウドへ接続テスト中…');
+          const loaded = await pullFromCloud(false, false);
+          setLoadingOverlay(false);
           if (loaded && loaded.ok) showToast('クラウド接続に成功しました！');
           else showToast('接続できませんでした。URLとデプロイ権限を確認してください。', true);
         });
-        document.getElementById('btnPullCloud').addEventListener('click', () => pullFromCloud(true));
+        document.getElementById('btnPullCloud').addEventListener('click', () => pullFromCloud(true, true));
 
         // Export / Import
         document.getElementById('btnExportJson').addEventListener('click', exportJson);
@@ -3712,6 +4395,7 @@
         document.getElementById('importFileInput').addEventListener('change', (e) => {
           const file = e.target.files[0];
           if (!file) return;
+          setLoadingOverlay(true, 'データを読み込み中…');
           const reader = new FileReader();
           reader.onload = async () => {
             try {
@@ -3720,21 +4404,31 @@
               if (!Array.isArray(list)) throw new Error('Invalid JSON');
               state.subscriptions = list;
               if (parsed.settings && parsed.settings.currency) state.settings.currency = parsed.settings.currency;
-              renderAll();
+              renderCurrentView();
               await pushToCloud(true);
               showToast(`${list.length}件のデータを読み込みました`);
             } catch (_) {
               showToast('JSONファイルの形式が正しくありません', true);
+            } finally {
+              setLoadingOverlay(false);
             }
           };
           reader.readAsText(file);
           e.target.value = '';
         });
 
-        // Keyboard navigation
+        // Keyboard Navigation
         document.addEventListener('keydown', (e) => {
+          if (document.getElementById('confirmDialog').classList.contains('open')) {
+            if (e.key === 'Escape') closeConfirmDialog();
+            return;
+          }
           if (document.querySelector('.sheet-backdrop.open')) {
             if (e.key === 'Escape') { closeSheet('editSheet'); closeSheet('infoSheet'); }
+            return;
+          }
+          if (state.popoverDay !== null) {
+            if (e.key === 'Escape') closeDayPopover();
             return;
           }
           if (state.activeView === 'calendar') {
@@ -3743,25 +4437,56 @@
           }
         });
 
-        // Calendar Swipe Gestures
+        // Direct-Manipulation Tactile Swipe on Calendar (Rubber-band tilt + commit)
         const stage = document.getElementById('calendarStage');
-        let startX = 0, startY = 0;
+        const mainPage = document.getElementById('calendarPage');
+        let swipeStartX = 0, swipeStartY = 0, swipeLocked = null;
+
         stage.addEventListener('touchstart', (e) => {
-          startX = e.touches[0].clientX;
-          startY = e.touches[0].clientY;
+          if (state.popoverDay !== null) return;
+          swipeStartX = e.touches[0].clientX;
+          swipeStartY = e.touches[0].clientY;
+          swipeLocked = null;
+          mainPage.style.transition = '';
         }, { passive: true });
+
+        stage.addEventListener('touchmove', (e) => {
+          if (state.popoverDay !== null) return;
+          const dx = e.touches[0].clientX - swipeStartX;
+          const dy = e.touches[0].clientY - swipeStartY;
+          if (swipeLocked === null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+            swipeLocked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+          }
+          if (swipeLocked === 'x') {
+            // Subtle damped physical tilt following the finger (feels silky, zero stickiness)
+            const clamped = Math.max(-42, Math.min(42, dx * 0.28));
+            const liftAngle = Math.min(10, Math.abs(clamped) * 0.22);
+            mainPage.style.transform = `translate3d(${clamped}px, 0, 0) rotateX(${liftAngle}deg)`;
+          }
+        }, { passive: true });
+
         stage.addEventListener('touchend', (e) => {
-          const dx = e.changedTouches[0].clientX - startX;
-          const dy = e.changedTouches[0].clientY - startY;
-          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) changeMonth(dx < 0 ? 1 : -1);
-          else if (dy < -54 && Math.abs(dy) > Math.abs(dx)) changeMonth(1);
+          if (state.popoverDay !== null) return;
+          const dx = e.changedTouches[0].clientX - swipeStartX;
+          const dy = e.changedTouches[0].clientY - swipeStartY;
+
+          mainPage.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
+          mainPage.style.transform = 'translate3d(0, 0, 0)';
+          setTimeout(() => { mainPage.style.transition = ''; }, 190);
+
+          if (swipeLocked === 'x' && Math.abs(dx) > 46) {
+            changeMonth(dx < 0 ? 1 : -1);
+          } else if (swipeLocked === 'y' && dy < -56 && Math.abs(dy) > Math.abs(dx)) {
+            changeMonth(1);
+          }
+          swipeLocked = null;
         }, { passive: true });
 
         // Pull-to-refresh
         let ptrStartY = 0, ptrActive = false;
         const ptrEl = document.getElementById('ptrIndicator');
         window.addEventListener('touchstart', (e) => {
-          if (window.scrollY <= 0 && !document.querySelector('.sheet-backdrop.open')) {
+          if (window.scrollY <= 0 && !document.querySelector('.sheet-backdrop.open') && state.popoverDay === null) {
             ptrStartY = e.touches[0].clientY;
             ptrActive = true;
           }
@@ -3776,8 +4501,8 @@
           if (!ptrActive) return;
           ptrActive = false;
           if (ptrEl.classList.contains('visible')) {
-            await pullFromCloud(true);
-            setTimeout(() => ptrEl.classList.remove('visible'), 300);
+            await pullFromCloud(true, true);
+            setTimeout(() => ptrEl.classList.remove('visible'), 280);
           }
         }, { passive: true });
       }
@@ -3787,9 +4512,9 @@
       // ==========================================
       loadLocal();
       bindEvents();
-      renderAll();
+      renderCalendarView();
 
-      if (IS_GAS_HOSTED || state.cloudConfig.url) pullFromCloud(false);
+      if (IS_GAS_HOSTED || state.cloudConfig.url) pullFromCloud(false, false);
       else setSyncStatus('local');
     })();
   </script>
