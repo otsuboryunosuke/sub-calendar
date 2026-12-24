@@ -1,17 +1,23 @@
 {
-  "name": "Subscriptions — めくりカレンダー型サブスク管理",
+  "name": "Subscriptions — サブスクめくりカレンダー",
   "short_name": "Subscriptions",
-  "description": "スパイラルリング付きめくりカレンダー型のサブスクリプション管理アプリ（クラウド同期対応）",
+  "description": "スパイラルリング付きめくりカレンダー型サブスクリプション管理アプリ（クラウド同期・グラフ分析対応）",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#F2F2F5",
-  "theme_color": "#F2F2F5",
+  "background_color": "#ECEFEF",
+  "theme_color": "#ECEFEF",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23111114'/%3E%3Crect x='96' y='124' width='320' height='292' rx='40' fill='%23FFFFFF'/%3E%3Crect x='144' y='88' width='28' height='72' rx='14' fill='%23D4D4DC'/%3E%3Crect x='242' y='88' width='28' height='72' rx='14' fill='%23D4D4DC'/%3E%3Crect x='340' y='88' width='28' height='72' rx='14' fill='%23D4D4DC'/%3E%3Ccircle cx='188' cy='252' r='28' fill='%231DB954'/%3E%3Ccircle cx='256' cy='252' r='28' fill='%23111114'/%3E%3Ccircle cx='324' cy='252' r='28' fill='%23E50914'/%3E%3Crect x='156' y='320' width='200' height='24' rx='12' fill='%23E8E8EE'/%3E%3C/svg%3E",
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

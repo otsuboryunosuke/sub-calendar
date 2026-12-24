@@ -1,34 +1,62 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Subscriptions" />
-  <meta name="theme-color" content="#F2F2F5" />
+  <meta id="metaThemeColor" name="theme-color" content="#ECEFEF" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
   <title>Subscriptions — サブスクめくりカレンダー</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #F2F2F5;
+      --bg: #ECEFEF;
       --surface: #FFFFFF;
-      --surface-subtle: #F7F7FA;
-      --ink: #111114;
-      --ink-secondary: #6E6E78;
-      --ink-muted: #9E9EA8;
-      --line: rgba(17, 17, 20, 0.08);
-      --accent: #111114;
+      --surface-subtle: #F4F5F6;
+      --surface-hover: #F9FAFB;
+      --ink: #141417;
+      --ink-secondary: #686872;
+      --ink-muted: #9898A3;
+      --line: rgba(20, 20, 23, 0.08);
+      --line-strong: rgba(20, 20, 23, 0.16);
+      --accent: #141417;
+      --accent-inv: #FFFFFF;
       --ok: #16A34A;
       --warn: #D97706;
       --danger: #DC2626;
+      --ring-grad: linear-gradient(90deg, #B4B6C0 0%, #F5F6F8 38%, #8A8C96 78%, #D4D6DE 100%);
+      --paper-stack-1: #FFFFFF;
+      --paper-stack-2: #F7F8FA;
       --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
       --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
       --radius-card: 24px;
-      --shadow-card: 0 18px 40px -18px rgba(17, 17, 20, 0.14), 0 2px 6px rgba(17, 17, 20, 0.04);
+      --shadow-card: 0 18px 40px -18px rgba(20, 20, 23, 0.14), 0 2px 6px rgba(20, 20, 23, 0.04);
+      --shadow-soft: 0 6px 18px -8px rgba(20, 20, 23, 0.11);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #111114;
+      --surface: #1B1B20;
+      --surface-subtle: #24242B;
+      --surface-hover: #2A2A32;
+      --ink: #F4F4F6;
+      --ink-secondary: #A1A1AE;
+      --ink-muted: #6E6E7C;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #F4F4F6;
+      --accent-inv: #111114;
+      --ring-grad: linear-gradient(90deg, #52525E 0%, #C4C6D0 38%, #3B3B45 78%, #858794 100%);
+      --paper-stack-1: #18181D;
+      --paper-stack-2: #151519;
+      --shadow-card: 0 22px 46px -18px rgba(0, 0, 0, 0.62), 0 2px 6px rgba(0, 0, 0, 0.32);
+      --shadow-soft: 0 8px 20px -8px rgba(0, 0, 0, 0.48);
     }
 
     * {
@@ -45,6 +73,7 @@
       -webkit-font-smoothing: antialiased;
       min-height: 100dvh;
       overscroll-behavior-y: contain;
+      transition: background 220ms ease, color 220ms ease;
     }
 
     /* Pull-to-refresh indicator */
@@ -63,7 +92,7 @@
       font-size: 12px;
       font-weight: 600;
       color: var(--ink);
-      box-shadow: 0 8px 24px rgba(17, 17, 20, 0.12);
+      box-shadow: var(--shadow-soft);
       z-index: 60;
       opacity: 0;
       pointer-events: none;
@@ -74,7 +103,7 @@
       transform: translate(-50%, 0);
     }
 
-    /* Toast notification (top slide-in) */
+    /* Toast notification */
     .toast-wrap {
       position: fixed;
       top: calc(env(safe-area-inset-top, 0px) + 14px);
@@ -90,7 +119,7 @@
     }
     .toast {
       background: var(--ink);
-      color: #FFFFFF;
+      color: var(--accent-inv);
       padding: 10px 16px;
       border-radius: 999px;
       font-size: 13px;
@@ -98,7 +127,7 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      box-shadow: 0 12px 28px rgba(17, 17, 20, 0.22);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24);
       transform: translateY(-20px) scale(0.96);
       opacity: 0;
       transition: transform 240ms var(--ease-out), opacity 200ms ease;
@@ -109,20 +138,20 @@
     }
     .toast.error {
       background: var(--danger);
+      color: #FFFFFF;
     }
 
     /* Main App Shell */
     .app-shell {
-      max-width: 440px;
+      max-width: 460px;
       margin: 0 auto;
-      padding: calc(env(safe-area-inset-top, 0px) + 16px) 20px calc(env(safe-area-inset-bottom, 0px) + 92px);
+      padding: calc(env(safe-area-inset-top, 0px) + 14px) 18px calc(env(safe-area-inset-bottom, 0px) + 96px);
     }
 
-    /* Desktop responsive 2-column workspace */
-    @media (min-width: 900px) {
+    @media (min-width: 920px) {
       .app-shell {
-        max-width: 960px;
-        padding: 36px 32px 64px;
+        max-width: 1000px;
+        padding: 32px 32px 64px;
       }
       .workspace-grid {
         display: grid;
@@ -130,8 +159,14 @@
         gap: 36px;
         align-items: start;
       }
-      .right-column {
-        padding-top: 8px;
+      .analytics-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .analytics-full {
+        grid-column: 1 / -1;
       }
       .fab-add {
         right: 36px !important;
@@ -144,7 +179,7 @@
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
     }
     .top-left {
       display: flex;
@@ -177,17 +212,16 @@
       justify-content: center;
       cursor: pointer;
       transition: transform 150ms var(--ease-out), background 150ms ease, border-color 150ms ease;
-      position: relative;
     }
     .icon-btn:hover {
-      background: #FAFAFC;
-      border-color: rgba(17, 17, 20, 0.16);
+      background: var(--surface-hover);
+      border-color: var(--line-strong);
     }
     .icon-btn:active {
       transform: scale(0.92);
     }
 
-    /* Sync status pill (spinner -> check draw animation) */
+    /* Sync status pill */
     .sync-pill {
       display: inline-flex;
       align-items: center;
@@ -203,19 +237,15 @@
       cursor: pointer;
       transition: transform 150ms var(--ease-out), border-color 180ms ease, color 180ms ease;
     }
-    .sync-pill:active {
-      transform: scale(0.95);
-    }
+    .sync-pill:active { transform: scale(0.95); }
     .sync-pill.synced {
       color: var(--ok);
-      border-color: rgba(22, 163, 74, 0.22);
+      border-color: rgba(22, 163, 74, 0.28);
     }
-    .sync-pill.syncing {
-      color: var(--ink);
-    }
+    .sync-pill.syncing { color: var(--ink); }
     .sync-pill.offline {
       color: var(--warn);
-      border-color: rgba(217, 119, 6, 0.26);
+      border-color: rgba(217, 119, 6, 0.30);
     }
     .sync-icon {
       width: 14px;
@@ -227,27 +257,90 @@
     .spinner {
       width: 13px;
       height: 13px;
-      border: 2px solid rgba(17, 17, 20, 0.16);
+      border: 2px solid var(--line-strong);
       border-top-color: var(--ink);
       border-radius: 50%;
       animation: spin 700ms linear infinite;
     }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .check-path {
       stroke-dasharray: 24;
       stroke-dashoffset: 24;
       animation: drawCheck 280ms var(--ease-out) forwards;
     }
-    @keyframes drawCheck {
-      to { stroke-dashoffset: 0; }
+    @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+
+    /* View Segmented Switch (Calendar / Analytics) */
+    .seg-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    .seg-control {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(20, 20, 23, 0.06);
+      padding: 3px;
+      border-radius: 12px;
+      width: 244px;
+    }
+    html[data-theme="dark"] .seg-control {
+      background: rgba(255, 255, 255, 0.07);
+    }
+    .seg-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
+      height: calc(100% - 6px);
+      background: var(--surface);
+      border-radius: 9px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      transition: transform 220ms var(--ease-out);
+      pointer-events: none;
+    }
+    .seg-control[data-active="analytics"] .seg-thumb {
+      transform: translateX(100%);
+    }
+    .seg-btn {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      height: 32px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: color 180ms ease;
+    }
+    .seg-btn.active {
+      color: var(--ink);
+    }
+
+    /* Views */
+    .view-panel {
+      display: none;
+      animation: fadeSlideIn 220ms var(--ease-out);
+    }
+    .view-panel.active {
+      display: block;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* Total Odometer Header */
     .hero-total {
       text-align: center;
-      margin: 6px 0 26px;
+      margin: 4px 0 22px;
     }
     .odometer {
       display: inline-flex;
@@ -277,7 +370,7 @@
     .odo-strip {
       display: flex;
       flex-direction: column;
-      transition: transform 320ms var(--ease-out);
+      transition: transform 300ms var(--ease-out);
       will-change: transform;
     }
     .odo-strip span {
@@ -286,22 +379,56 @@
       text-align: center;
       display: block;
     }
-    .hero-sub {
+    .hero-sub-btn {
       margin-top: 6px;
+      font-family: inherit;
       font-size: 13px;
       font-weight: 500;
       color: var(--ink-secondary);
+      background: transparent;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 999px;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      cursor: pointer;
+      transition: background 150ms ease;
+    }
+    .hero-sub-btn:hover {
+      background: var(--line);
     }
     .hero-sub-pill {
-      background: rgba(17, 17, 20, 0.05);
+      background: var(--line);
       padding: 2px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       color: var(--ink-secondary);
+    }
+    .month-progress-wrap {
+      max-width: 220px;
+      margin: 8px auto 0;
+    }
+    .month-progress-track {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+    }
+    .month-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--ink);
+      transition: width 280ms var(--ease-out);
+    }
+    .month-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
     }
 
     /* Spiral Flip Calendar Card */
@@ -312,34 +439,32 @@
       user-select: none;
       touch-action: pan-y;
     }
-
-    /* Realistic stacked pages underneath */
     .paper-stack-2,
     .paper-stack-1 {
       position: absolute;
       left: 50%;
       transform: translateX(-50%);
-      background: #FFFFFF;
       border-radius: var(--radius-card);
-      border: 1px solid rgba(17, 17, 20, 0.06);
+      border: 1px solid var(--line);
       pointer-events: none;
     }
     .paper-stack-1 {
       bottom: -6px;
       width: calc(100% - 14px);
       height: 36px;
-      box-shadow: 0 8px 18px rgba(17, 17, 20, 0.06);
+      background: var(--paper-stack-1);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.06);
       z-index: 1;
     }
     .paper-stack-2 {
       bottom: -11px;
       width: calc(100% - 28px);
       height: 32px;
-      box-shadow: 0 12px 24px rgba(17, 17, 20, 0.06);
+      background: var(--paper-stack-2);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.06);
       z-index: 0;
     }
 
-    /* Metallic Spiral Rings along top edge */
     .spiral-bar {
       position: absolute;
       top: 0;
@@ -356,10 +481,8 @@
       width: 10px;
       height: 26px;
       border-radius: 999px;
-      background: linear-gradient(90deg, #B8B8C2 0%, #F4F4F7 38%, #8E8E98 78%, #D6D6DF 100%);
-      box-shadow:
-        0 3px 5px rgba(17, 17, 20, 0.18),
-        inset 0 1px 1px rgba(255, 255, 255, 0.9);
+      background: var(--ring-grad);
+      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.7);
       position: relative;
     }
     .spiral-ring::after {
@@ -371,8 +494,7 @@
       width: 12px;
       height: 6px;
       border-radius: 50%;
-      background: rgba(17, 17, 20, 0.16);
-      filter: blur(0.4px);
+      background: rgba(0, 0, 0, 0.22);
       z-index: -1;
     }
 
@@ -382,11 +504,10 @@
       border-radius: var(--radius-card);
       transform-style: preserve-3d;
     }
-
     .calendar-page {
       background: var(--surface);
       border-radius: var(--radius-card);
-      border: 1px solid rgba(17, 17, 20, 0.06);
+      border: 1px solid var(--line);
       box-shadow: var(--shadow-card);
       padding: 26px 18px 20px;
       position: relative;
@@ -394,8 +515,6 @@
       backface-visibility: hidden;
       will-change: transform, opacity;
     }
-
-    /* Overlay page used strictly during 3D page flip */
     .calendar-page.flip-overlay {
       position: absolute;
       inset: 0;
@@ -403,42 +522,25 @@
       pointer-events: none;
     }
     .calendar-page.flip-out-next {
-      animation: flipUpOut 340ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+      animation: flipUpOut 330ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
     }
     .calendar-page.flip-in-prev {
-      animation: flipDownIn 340ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: flipDownIn 330ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
     @keyframes flipUpOut {
-      0% {
-        transform: rotateX(0deg) translateY(0);
-        opacity: 1;
-        box-shadow: var(--shadow-card);
-      }
-      55% {
-        box-shadow: 0 32px 54px -12px rgba(17, 17, 20, 0.24);
-      }
-      100% {
-        transform: rotateX(82deg) translateY(-10px);
-        opacity: 0;
-        box-shadow: 0 40px 64px -12px rgba(17, 17, 20, 0.30);
-      }
+      0% { transform: rotateX(0deg) translateY(0); opacity: 1; }
+      100% { transform: rotateX(82deg) translateY(-10px); opacity: 0; }
     }
     @keyframes flipDownIn {
-      0% {
-        transform: rotateX(78deg) translateY(-10px);
-        opacity: 0;
-      }
-      100% {
-        transform: rotateX(0deg) translateY(0);
-        opacity: 1;
-      }
+      0% { transform: rotateX(78deg) translateY(-10px); opacity: 0; }
+      100% { transform: rotateX(0deg) translateY(0); opacity: 1; }
     }
 
     .cal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       padding: 0 4px;
     }
     .cal-month-label {
@@ -472,13 +574,8 @@
       cursor: pointer;
       transition: background 150ms ease, color 150ms ease, transform 140ms var(--ease-out);
     }
-    .cal-nav-btn:hover {
-      background: var(--surface-subtle);
-      color: var(--ink);
-    }
-    .cal-nav-btn:active {
-      transform: scale(0.9);
-    }
+    .cal-nav-btn:hover { background: var(--surface-subtle); color: var(--ink); }
+    .cal-nav-btn:active { transform: scale(0.9); }
 
     .cal-weekdays {
       display: grid;
@@ -489,7 +586,6 @@
       color: var(--ink-muted);
       margin-bottom: 8px;
     }
-
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -512,22 +608,15 @@
       padding: 0;
       transition: transform 150ms var(--ease-out), background 150ms ease;
     }
-    .cal-cell:hover {
-      background: var(--surface-subtle);
-    }
-    .cal-cell:active {
-      transform: scale(0.92);
-    }
-    .cal-cell.outside {
-      color: #D0D0D8;
-      pointer-events: none;
-    }
+    .cal-cell:hover { background: var(--surface-subtle); }
+    .cal-cell:active { transform: scale(0.92); }
+    .cal-cell.outside { color: var(--ink-muted); opacity: 0.35; pointer-events: none; }
     .cal-cell.today:not(.has-sub) .day-num {
       width: 28px;
       height: 28px;
       border-radius: 50%;
       background: var(--ink);
-      color: #FFFFFF;
+      color: var(--accent-inv);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -537,7 +626,7 @@
       box-shadow: inset 0 0 0 2px var(--ink);
     }
 
-    /* Subscription Icon Badge inside Calendar Day */
+    /* Subscription Tile inside Calendar Day */
     .cal-sub-tile {
       width: 34px;
       height: 34px;
@@ -546,12 +635,16 @@
       align-items: center;
       justify-content: center;
       color: #FFFFFF;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      box-shadow: 0 4px 10px -2px rgba(17, 17, 20, 0.22);
+      box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.24);
       position: relative;
       transition: transform 180ms var(--ease-spring);
+    }
+    .cal-sub-tile svg {
+      width: 17px;
+      height: 17px;
     }
     .cal-cell:hover .cal-sub-tile {
       transform: translateY(-1px) scale(1.04);
@@ -568,9 +661,9 @@
       height: 15px;
       padding: 0 3px;
       border-radius: 999px;
-      background: #FFFFFF;
+      background: var(--surface);
       color: var(--ink);
-      border: 1px solid rgba(17, 17, 20, 0.14);
+      border: 1px solid var(--line-strong);
       font-size: 9px;
       font-weight: 700;
       display: flex;
@@ -580,7 +673,7 @@
     }
     .cal-cell.today .cal-sub-day-corner {
       background: var(--ink);
-      color: #FFFFFF;
+      color: var(--accent-inv);
       border-color: var(--ink);
     }
     .cal-multi-dot {
@@ -592,27 +685,26 @@
       padding: 0 3px;
       border-radius: 999px;
       background: var(--ink);
-      color: #FFFFFF;
+      color: var(--accent-inv);
       font-size: 9px;
       font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 1.5px solid #FFFFFF;
+      border: 1.5px solid var(--surface);
     }
 
-    /* Section Header & Upcoming List */
+    /* Right Column: Filters, Search & List */
     .section-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin: 28px 0 12px;
+      margin: 26px 0 10px;
       padding: 0 2px;
+      gap: 8px;
     }
-    @media (min-width: 900px) {
-      .section-bar {
-        margin-top: 0;
-      }
+    @media (min-width: 920px) {
+      .section-bar { margin-top: 0; }
     }
     .section-title {
       font-size: 16px;
@@ -622,12 +714,13 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
     .filter-chip {
       font-size: 11px;
       font-weight: 600;
       background: var(--ink);
-      color: #FFFFFF;
+      color: var(--accent-inv);
       padding: 3px 9px;
       border-radius: 999px;
       display: inline-flex;
@@ -646,11 +739,109 @@
       color: var(--ink-secondary);
       padding: 4px 18px 4px 6px;
       cursor: pointer;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236E6E78' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23686872' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
       background-repeat: no-repeat;
       background-position: right 2px center;
     }
 
+    /* Category Filter Strip & Search */
+    .toolbar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+    .search-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 32px 0 34px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 150ms ease;
+    }
+    .search-input:focus {
+      border-color: var(--ink);
+    }
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .search-clear.show { display: inline-flex; }
+
+    .cat-filter-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .cat-filter-strip::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      flex-shrink: 0;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 140ms var(--ease-out), background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .cat-pill:active { transform: scale(0.95); }
+    .cat-pill.active {
+      background: var(--ink);
+      color: var(--accent-inv);
+      border-color: var(--ink);
+    }
+    .cat-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .cat-pill.active .cat-dot {
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.5);
+    }
+    .cat-count {
+      font-size: 11px;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Subscription List */
     .sub-list {
       display: flex;
       flex-direction: column;
@@ -658,7 +849,7 @@
     }
     .sub-row {
       background: var(--surface);
-      border: 1px solid rgba(17, 17, 20, 0.05);
+      border: 1px solid var(--line);
       border-radius: 18px;
       padding: 12px 14px;
       display: flex;
@@ -668,15 +859,9 @@
       cursor: pointer;
       transition: transform 150ms var(--ease-out), box-shadow 180ms ease, opacity 180ms ease;
     }
-    .sub-row:hover {
-      box-shadow: 0 6px 18px -8px rgba(17, 17, 20, 0.12);
-    }
-    .sub-row:active {
-      transform: scale(0.98);
-    }
-    .sub-row.paused {
-      opacity: 0.48;
-    }
+    .sub-row:hover { box-shadow: var(--shadow-soft); }
+    .sub-row:active { transform: scale(0.985); }
+    .sub-row.paused { opacity: 0.48; }
     .sub-row-left {
       display: flex;
       align-items: center;
@@ -684,20 +869,22 @@
       min-width: 0;
     }
     .sub-avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
+      width: 42px;
+      height: 42px;
+      border-radius: 13px;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #FFFFFF;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 800;
       flex-shrink: 0;
     }
-    .sub-info {
-      min-width: 0;
+    .sub-avatar svg {
+      width: 20px;
+      height: 20px;
     }
+    .sub-info { min-width: 0; }
     .sub-name {
       font-size: 14px;
       font-weight: 600;
@@ -716,11 +903,30 @@
       border-radius: 999px;
       background: var(--surface-subtle);
       color: var(--ink-secondary);
+      flex-shrink: 0;
     }
-    .sub-date {
+    .sub-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       font-size: 12px;
       color: var(--ink-secondary);
-      margin-top: 2px;
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sub-cat-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .sub-price-col {
+      text-align: right;
+      flex-shrink: 0;
     }
     .sub-price {
       font-size: 15px;
@@ -729,15 +935,341 @@
       letter-spacing: -0.02em;
       white-space: nowrap;
     }
+    .sub-price-sub {
+      font-size: 10px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .day-add-cta {
+      width: 100%;
+      margin-top: 8px;
+      height: 40px;
+      border-radius: 14px;
+      border: 1px dashed var(--line-strong);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .day-add-cta:hover {
+      background: var(--surface);
+      color: var(--ink);
+    }
 
     .empty-state {
       background: var(--surface);
-      border: 1px dashed rgba(17, 17, 20, 0.14);
+      border: 1px dashed var(--line-strong);
       border-radius: 18px;
       padding: 28px 16px;
       text-align: center;
       color: var(--ink-secondary);
       font-size: 13px;
+    }
+
+    /* ==========================================
+       Analytics & Graphs View
+       ========================================== */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi-tile {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px 12px;
+      position: relative;
+    }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+    }
+    .kpi-num {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin-top: 6px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (min-width: 920px) {
+      .kpi-tile { padding: 18px 20px; }
+      .kpi-num { font-size: 26px; }
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-soft);
+    }
+    .chart-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+    .chart-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .chart-hint {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    /* Donut Chart Layout */
+    .donut-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .donut-svg-box {
+      position: relative;
+      width: 196px;
+      height: 196px;
+      flex-shrink: 0;
+    }
+    .donut-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+    .donut-seg {
+      fill: none;
+      stroke-width: 24;
+      cursor: pointer;
+      transition: stroke-width 180ms var(--ease-out), opacity 180ms ease;
+    }
+    .donut-seg:hover,
+    .donut-seg.active {
+      stroke-width: 29;
+    }
+    .donut-seg.dimmed {
+      opacity: 0.28;
+    }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 0 28px;
+    }
+    .donut-center-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 120px;
+    }
+    .donut-center-val {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+    .donut-center-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+    .legend-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 140ms ease, opacity 140ms ease;
+    }
+    .legend-row:hover,
+    .legend-row.active {
+      background: var(--surface-subtle);
+    }
+    .legend-row.dimmed { opacity: 0.45; }
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .legend-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    .legend-pct {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    /* 12-Month Bar Chart */
+    .bar-detail-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-subtle);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+    .bar-detail-main {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-jump-btn {
+      border: none;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bar-chart-grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 5px;
+      height: 156px;
+      align-items: end;
+      padding-top: 12px;
+    }
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      cursor: pointer;
+      gap: 6px;
+    }
+    .bar-track {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .bar-fill {
+      width: 100%;
+      max-width: 24px;
+      min-height: 4px;
+      border-radius: 6px 6px 3px 3px;
+      background: var(--line-strong);
+      transition: height 280ms var(--ease-out), background 160ms ease, transform 150ms ease;
+    }
+    .bar-col.current .bar-fill {
+      background: #2563EB;
+    }
+    .bar-col.selected .bar-fill {
+      background: var(--ink);
+      transform: scaleY(1.03);
+      transform-origin: bottom;
+    }
+    .bar-col.has-yearly .bar-fill {
+      box-shadow: inset 0 4px 0 #D97706;
+    }
+    .bar-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-col.selected .bar-label,
+    .bar-col.current .bar-label {
+      color: var(--ink);
+    }
+
+    /* Top Subscriptions Ranking */
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rank-item {
+      cursor: pointer;
+    }
+    .rank-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    .rank-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .rank-mini-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 800;
+    }
+    .rank-mini-icon svg { width: 12px; height: 12px; }
+    .rank-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .rank-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 300ms var(--ease-out);
     }
 
     /* Floating Add Button */
@@ -750,31 +1282,26 @@
       border-radius: 999px;
       border: none;
       background: var(--ink);
-      color: #FFFFFF;
+      color: var(--accent-inv);
       font-family: inherit;
       font-size: 14px;
       font-weight: 600;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      box-shadow: 0 14px 28px -8px rgba(17, 17, 20, 0.36);
+      box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.36);
       cursor: pointer;
       z-index: 40;
       transition: transform 160ms var(--ease-spring), box-shadow 180ms ease;
     }
-    .fab-add:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 18px 32px -8px rgba(17, 17, 20, 0.42);
-    }
-    .fab-add:active {
-      transform: scale(0.94);
-    }
+    .fab-add:hover { transform: translateY(-2px); }
+    .fab-add:active { transform: scale(0.94); }
 
-    /* Bottom Sheet Modal (mobile slide-up / desktop centered dialog) */
+    /* Bottom Sheet Modal */
     .sheet-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(17, 17, 20, 0.36);
+      background: rgba(10, 10, 14, 0.42);
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
       z-index: 80;
@@ -785,51 +1312,41 @@
       align-items: flex-end;
       justify-content: center;
     }
-    .sheet-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
     .sheet-panel {
       width: 100%;
-      max-width: 480px;
-      max-height: 88dvh;
+      max-width: 500px;
+      max-height: 90dvh;
       overflow-y: auto;
       background: var(--surface);
       border-radius: 26px 26px 0 0;
       padding: 12px 22px calc(env(safe-area-inset-bottom, 0px) + 24px);
       transform: translateY(100%);
       transition: transform 280ms var(--ease-out);
-      box-shadow: 0 -16px 40px rgba(17, 17, 20, 0.16);
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.22);
     }
-    .sheet-backdrop.open .sheet-panel {
-      transform: translateY(0);
-    }
-    @media (min-width: 900px) {
-      .sheet-backdrop {
-        align-items: center;
-        padding: 24px;
-      }
+    .sheet-backdrop.open .sheet-panel { transform: translateY(0); }
+    @media (min-width: 920px) {
+      .sheet-backdrop { align-items: center; padding: 24px; }
       .sheet-panel {
         border-radius: 24px;
         padding: 20px 24px 24px;
         transform: translateY(18px) scale(0.97);
       }
-      .sheet-backdrop.open .sheet-panel {
-        transform: translateY(0) scale(1);
-      }
+      .sheet-backdrop.open .sheet-panel { transform: translateY(0) scale(1); }
     }
     .sheet-handle {
       width: 38px;
       height: 4px;
       border-radius: 999px;
-      background: #D8D8E0;
+      background: var(--line-strong);
       margin: 0 auto 14px;
     }
     .sheet-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     .sheet-title {
       font-size: 17px;
@@ -838,10 +1355,10 @@
       letter-spacing: -0.02em;
     }
 
-    /* Preset Chips */
+    /* Presets */
     .preset-strip {
       display: flex;
-      gap: 8px;
+      gap: 7px;
       overflow-x: auto;
       padding-bottom: 6px;
       margin-bottom: 14px;
@@ -862,7 +1379,7 @@
       font-weight: 600;
       color: var(--ink);
       cursor: pointer;
-      transition: transform 140ms var(--ease-out), border-color 150ms ease;
+      transition: transform 140ms var(--ease-out);
     }
     .preset-chip:active { transform: scale(0.95); }
     .preset-dot {
@@ -875,22 +1392,20 @@
     .form-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 10px;
     }
     .field {
       position: relative;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    .field.full {
-      grid-column: 1 / -1;
-    }
+    .field.full { grid-column: 1 / -1; }
     .field input,
     .field select {
       width: 100%;
       height: 50px;
       padding: 18px 14px 6px;
       border-radius: 14px;
-      border: 1px solid rgba(17, 17, 20, 0.14);
+      border: 1px solid var(--line-strong);
       background: var(--surface-subtle);
       font-family: inherit;
       font-size: 15px;
@@ -902,7 +1417,7 @@
     .field input:focus,
     .field select:focus {
       border-color: var(--ink);
-      background: #FFFFFF;
+      background: var(--surface);
     }
     .field label {
       position: absolute;
@@ -911,14 +1426,40 @@
       font-size: 13px;
       color: var(--ink-secondary);
       pointer-events: none;
-      transition: transform 160ms var(--ease-out), font-size 160ms var(--ease-out), color 160ms ease;
+      transition: transform 160ms var(--ease-out), color 160ms ease;
       transform-origin: left top;
     }
     .field input:focus + label,
     .field input:not(:placeholder-shown) + label,
     .field select + label {
       transform: translateY(-10px) scale(0.8);
+    }
+
+    /* Icon Picker Grid */
+    .icon-picker-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin: 6px 0 12px;
+    }
+    .icon-pick-btn {
+      aspect-ratio: 1 / 1;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--surface-subtle);
       color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 140ms var(--ease-spring), background 140ms ease, color 140ms ease;
+    }
+    .icon-pick-btn svg { width: 17px; height: 17px; }
+    .icon-pick-btn.active {
+      background: var(--ink);
+      color: var(--accent-inv);
+      border-color: var(--ink);
+      transform: scale(1.06);
     }
 
     /* Color Swatches */
@@ -926,7 +1467,7 @@
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin: 4px 0 14px;
+      margin: 6px 0 14px;
     }
     .swatch {
       width: 28px;
@@ -938,8 +1479,54 @@
     }
     .swatch.active {
       transform: scale(1.12);
-      box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--ink);
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
     }
+
+    /* Custom Category Manager */
+    .cat-manage-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .cat-manage-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .cat-del-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .cat-del-btn:hover { color: var(--danger); }
+    .inline-add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .inline-add-row input {
+      flex: 1;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .inline-add-row input:focus { border-color: var(--ink); background: var(--surface); }
 
     /* Toggle Switch */
     .toggle-row {
@@ -949,32 +1536,16 @@
       padding: 12px 14px;
       background: var(--surface-subtle);
       border-radius: 14px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
-    .toggle-label {
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .toggle-desc {
-      font-size: 12px;
-      color: var(--ink-secondary);
-      margin-top: 2px;
-    }
-    .switch {
-      position: relative;
-      width: 46px;
-      height: 26px;
-      flex-shrink: 0;
-    }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
+    .toggle-label { font-size: 14px; font-weight: 600; }
+    .toggle-desc { font-size: 12px; color: var(--ink-secondary); margin-top: 2px; }
+    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
       position: absolute;
       inset: 0;
-      background: #D4D4DC;
+      background: var(--line-strong);
       border-radius: 999px;
       cursor: pointer;
       transition: background 200ms var(--ease-out);
@@ -988,25 +1559,18 @@
       top: 3px;
       border-radius: 50%;
       background: #FFFFFF;
-      box-shadow: 0 2px 5px rgba(17, 17, 20, 0.2);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
       transition: transform 200ms var(--ease-spring);
     }
-    .switch input:checked + .slider {
-      background: var(--ink);
-    }
-    .switch input:checked + .slider::before {
-      transform: translateX(20px);
-    }
+    .switch input:checked + .slider { background: var(--ink); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+    html[data-theme="dark"] .switch input:checked + .slider::before { background: #111114; }
 
     /* Buttons */
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-    }
+    .btn-row { display: flex; gap: 10px; margin-top: 14px; }
     .btn {
       flex: 1;
-      height: 46px;
+      height: 44px;
       border-radius: 14px;
       border: none;
       font-family: inherit;
@@ -1017,27 +1581,14 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 150ms var(--ease-out), opacity 150ms ease, background 150ms ease;
+      transition: transform 150ms var(--ease-out), opacity 150ms ease;
     }
     .btn:active { transform: scale(0.96); }
-    .btn-primary {
-      background: var(--ink);
-      color: #FFFFFF;
-    }
-    .btn-secondary {
-      background: var(--surface-subtle);
-      color: var(--ink);
-      border: 1px solid var(--line);
-    }
-    .btn-danger {
-      background: rgba(220, 38, 38, 0.1);
-      color: var(--danger);
-    }
+    .btn-primary { background: var(--ink); color: var(--accent-inv); }
+    .btn-secondary { background: var(--surface-subtle); color: var(--ink); border: 1px solid var(--line); }
+    .btn-danger { background: rgba(220, 38, 38, 0.12); color: var(--danger); }
 
-    /* Shake animation on validation error */
-    .shake {
-      animation: shakeX 280ms ease;
-    }
+    .shake { animation: shakeX 280ms ease; }
     @keyframes shakeX {
       0%, 100% { transform: translateX(0); }
       25% { transform: translateX(-6px); }
@@ -1045,65 +1596,14 @@
       75% { transform: translateX(-4px); }
     }
 
-    /* Summary KPI cards inside Settings/Info sheet */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-    .kpi-card {
-      background: var(--surface-subtle);
-      border-radius: 16px;
-      padding: 14px;
-    }
-    .kpi-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--ink-secondary);
-    }
-    .kpi-val {
-      font-size: 20px;
-      font-weight: 800;
-      margin-top: 4px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: -0.03em;
-    }
-
-    .divider {
-      height: 1px;
-      background: var(--line);
-      margin: 16px 0;
-    }
+    .divider { height: 1px; background: var(--line); margin: 16px 0; }
     .mini-heading {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--ink-secondary);
       text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin: 0 0 10px;
-    }
-    .cat-bar-row {
-      margin-bottom: 10px;
-    }
-    .cat-bar-meta {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-    .cat-bar-track {
-      height: 6px;
-      border-radius: 999px;
-      background: var(--surface-subtle);
-      overflow: hidden;
-    }
-    .cat-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: var(--ink);
-      transition: width 280ms var(--ease-out);
+      letter-spacing: 0.05em;
+      margin: 0 0 8px;
     }
     .helper-note {
       font-size: 12px;
@@ -1126,82 +1626,192 @@
   <main class="app-shell">
     <header class="top-bar">
       <div class="top-left">
-        <button id="syncPill" class="sync-pill" type="button" title="クリックでクラウド同期設定 / 再同期">
+        <button id="syncPill" class="sync-pill" type="button" title="クリックでクラウド同期 / 再読込">
           <span class="sync-icon" id="syncIcon"></span>
           <span id="syncText">ローカル</span>
         </button>
       </div>
       <h1 class="top-title">Subscriptions</h1>
       <div class="top-right">
-        <button id="btnInfo" class="icon-btn" type="button" aria-label="設定とサマリー">
+        <button id="btnInfo" class="icon-btn" type="button" aria-label="設定とクラウド同期">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <path d="M12 16v-4"></path>
-            <path d="M12 8h.01"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
         </button>
       </div>
     </header>
 
-    <div class="workspace-grid">
-      <!-- Left Column: Total + Spiral 3D Calendar -->
-      <section class="left-column">
-        <div class="hero-total">
-          <div id="odometer" class="odometer" aria-live="polite"></div>
-          <div class="hero-sub">
-            <span id="heroSubtitle">今月の残り支払い</span>
-            <span id="heroCountPill" class="hero-sub-pill">0件</span>
-          </div>
-        </div>
+    <!-- View Switcher: Calendar / Analytics -->
+    <div class="seg-wrap">
+      <div id="viewSeg" class="seg-control" data-active="calendar" role="tablist">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" type="button" data-view="calendar" role="tab" aria-selected="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          カレンダー
+        </button>
+        <button class="seg-btn" type="button" data-view="analytics" role="tab" aria-selected="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          分析・グラフ
+        </button>
+      </div>
+    </div>
 
-        <div id="calendarStage" class="calendar-stage">
-          <div class="spiral-bar" aria-hidden="true">
-            <span class="spiral-ring"></span><span class="spiral-ring"></span>
-            <span class="spiral-ring"></span><span class="spiral-ring"></span>
-            <span class="spiral-ring"></span><span class="spiral-ring"></span>
-            <span class="spiral-ring"></span><span class="spiral-ring"></span>
-            <span class="spiral-ring"></span><span class="spiral-ring"></span>
-          </div>
-          <div class="paper-stack-2" aria-hidden="true"></div>
-          <div class="paper-stack-1" aria-hidden="true"></div>
-
-          <div id="calendarBook" class="calendar-book">
-            <div id="calendarPage" class="calendar-page">
-              <div class="cal-header">
-                <div id="calMonthLabel" class="cal-month-label" title="タップで今月に戻る"></div>
-                <div class="cal-nav">
-                  <button id="btnPrevMonth" class="cal-nav-btn" type="button" aria-label="前の月">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-                  </button>
-                  <button id="btnNextMonth" class="cal-nav-btn" type="button" aria-label="次の月">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                  </button>
-                </div>
+    <!-- VIEW 1: CALENDAR & LIST -->
+    <div id="viewCalendar" class="view-panel active">
+      <div class="workspace-grid">
+        <section class="left-column">
+          <div class="hero-total">
+            <div id="odometer" class="odometer" aria-live="polite"></div>
+            <div>
+              <button id="heroModeToggle" class="hero-sub-btn" type="button" title="タップで残り支払い／月合計を切り替え">
+                <span id="heroSubtitle">今月の残り支払い</span>
+                <span id="heroCountPill" class="hero-sub-pill">0件</span>
+              </button>
+            </div>
+            <div id="monthProgressWrap" class="month-progress-wrap" style="display:none;">
+              <div class="month-progress-track">
+                <div id="monthProgressFill" class="month-progress-fill" style="width:0%"></div>
               </div>
-              <div class="cal-weekdays">
-                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+              <div class="month-progress-meta">
+                <span id="paidMeta">支払済 ¥0</span>
+                <span id="totalMeta">月計 ¥0</span>
               </div>
-              <div id="calGrid" class="cal-grid"></div>
             </div>
           </div>
-        </div>
-      </section>
 
-      <!-- Right Column: Upcoming Subscriptions List -->
-      <section class="right-column">
-        <div class="section-bar">
-          <h2 class="section-title">
-            <span id="listTitle">Upcoming</span>
-            <button id="clearDayFilter" class="filter-chip" type="button" style="display:none;"></button>
-          </h2>
-          <select id="sortSelect" class="sort-select" aria-label="並び替え">
-            <option value="date">日付順</option>
-            <option value="price">金額が高い順</option>
-            <option value="name">名前順</option>
-          </select>
+          <div id="calendarStage" class="calendar-stage">
+            <div class="spiral-bar" aria-hidden="true">
+              <span class="spiral-ring"></span><span class="spiral-ring"></span>
+              <span class="spiral-ring"></span><span class="spiral-ring"></span>
+              <span class="spiral-ring"></span><span class="spiral-ring"></span>
+              <span class="spiral-ring"></span><span class="spiral-ring"></span>
+              <span class="spiral-ring"></span><span class="spiral-ring"></span>
+            </div>
+            <div class="paper-stack-2" aria-hidden="true"></div>
+            <div class="paper-stack-1" aria-hidden="true"></div>
+
+            <div id="calendarBook" class="calendar-book">
+              <div id="calendarPage" class="calendar-page">
+                <div class="cal-header">
+                  <div id="calMonthLabel" class="cal-month-label" title="タップで今月に戻る"></div>
+                  <div class="cal-nav">
+                    <button id="btnPrevMonth" class="cal-nav-btn" type="button" aria-label="前の月">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <button id="btnNextMonth" class="cal-nav-btn" type="button" aria-label="次の月">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="cal-weekdays">
+                  <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                </div>
+                <div id="calGrid" class="cal-grid"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="right-column">
+          <div class="section-bar">
+            <h2 class="section-title">
+              <span id="listTitle">Upcoming</span>
+              <button id="clearDayFilter" class="filter-chip" type="button" style="display:none;"></button>
+            </h2>
+            <select id="sortSelect" class="sort-select" aria-label="並び替え">
+              <option value="date">日付順</option>
+              <option value="price">金額が高い順</option>
+              <option value="name">名前順</option>
+            </select>
+          </div>
+
+          <div class="toolbar-row">
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <input id="searchInput" class="search-input" type="search" placeholder="サービス名・メモで検索" />
+              <button id="searchClear" class="search-clear" type="button" aria-label="検索をクリア">×</button>
+            </div>
+            <div id="catFilterStrip" class="cat-filter-strip"></div>
+          </div>
+
+          <div id="subList" class="sub-list"></div>
+          <button id="dayAddCta" class="day-add-cta" type="button" style="display:none;"></button>
+        </section>
+      </div>
+    </div>
+
+    <!-- VIEW 2: ANALYTICS & GRAPHS -->
+    <div id="viewAnalytics" class="view-panel">
+      <div class="kpi-strip">
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 10h18"/></svg>
+            月額換算
+          </div>
+          <div id="anKpiMonthly" class="kpi-num">¥0</div>
         </div>
-        <div id="subList" class="sub-list"></div>
-      </section>
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            年間予測
+          </div>
+          <div id="anKpiYearly" class="kpi-num">¥0</div>
+        </div>
+        <div class="kpi-tile">
+          <div class="kpi-top">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            1日あたり
+          </div>
+          <div id="anKpiDaily" class="kpi-num">¥0</div>
+        </div>
+      </div>
+
+      <div class="analytics-grid">
+        <!-- Category Donut Chart -->
+        <section class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title">カテゴリ別内訳</h3>
+            <span class="chart-hint">タップで強調表示</span>
+          </div>
+          <div class="donut-wrap">
+            <div class="donut-svg-box">
+              <svg id="donutSvg" class="donut-svg" viewBox="0 0 200 200"></svg>
+              <div class="donut-center">
+                <div id="donutCenterLabel" class="donut-center-label">月額換算</div>
+                <div id="donutCenterVal" class="donut-center-val">¥0</div>
+                <div id="donutCenterSub" class="donut-center-sub">0件</div>
+              </div>
+            </div>
+            <div id="donutLegend" class="legend-list"></div>
+          </div>
+        </section>
+
+        <!-- 12-Month Cashflow Bar Chart -->
+        <section class="chart-card">
+          <div class="chart-head">
+            <h3 class="chart-title">年間12ヶ月キャッシュフロー</h3>
+            <span class="chart-hint">年払い更新月を可視化</span>
+          </div>
+          <div class="bar-detail-banner">
+            <div>
+              <span id="barDetailText" class="bar-detail-main">今月：¥0</span>
+              <span id="barDetailSub" style="color:var(--ink-secondary); margin-left:6px;">0件</span>
+            </div>
+            <button id="barJumpBtn" class="bar-jump-btn" type="button">カレンダーへ →</button>
+          </div>
+          <div id="barChartGrid" class="bar-chart-grid"></div>
+        </section>
+
+        <!-- Top 5 Subscriptions -->
+        <section class="chart-card analytics-full">
+          <div class="chart-head">
+            <h3 class="chart-title">コスト上位サブスクリプション（月額換算）</h3>
+            <span class="chart-hint">タップで編集</span>
+          </div>
+          <div id="rankList" class="rank-list"></div>
+        </section>
+      </div>
     </div>
   </main>
 
@@ -1255,25 +1865,21 @@
             <label for="subStartMonth">更新月</label>
           </div>
           <div class="field">
-            <select id="subCategory">
-              <option value="エンタメ">エンタメ</option>
-              <option value="仕事・制作">仕事・制作</option>
-              <option value="クラウド">クラウド</option>
-              <option value="AI・開発">AI・開発</option>
-              <option value="生活・会員">生活・会員</option>
-              <option value="その他">その他</option>
-            </select>
+            <select id="subCategory"></select>
             <label for="subCategory">カテゴリ</label>
           </div>
           <div class="field">
             <input id="subGlyph" type="text" placeholder=" " maxlength="2" />
-            <label for="subGlyph">アイコン文字（1〜2文字）</label>
+            <label for="subGlyph">文字アイコン（任意・1〜2文字）</label>
           </div>
           <div class="field full">
             <input id="subNote" type="text" placeholder=" " maxlength="100" />
             <label for="subNote">メモ（プラン名・アカウント等）</label>
           </div>
         </div>
+
+        <div class="mini-heading">シンボルアイコン（選ぶと文字より優先表示）</div>
+        <div id="iconPickerGrid" class="icon-picker-grid"></div>
 
         <div class="mini-heading">ブランドカラー</div>
         <div id="swatchRow" class="swatch-row"></div>
@@ -1297,34 +1903,28 @@
     </div>
   </div>
 
-  <!-- Info / Cloud Sync / Export Bottom Sheet -->
+  <!-- Settings / Categories / Cloud Sync Bottom Sheet -->
   <div id="infoSheet" class="sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="infoSheetTitle">
     <div class="sheet-panel">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h3 id="infoSheetTitle" class="sheet-title">サマリー & クラウド同期</h3>
+        <h3 id="infoSheetTitle" class="sheet-title">設定・カテゴリ・クラウド同期</h3>
         <button class="icon-btn" type="button" data-close="infoSheet" aria-label="閉じる">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">月換算合計</div>
-          <div id="kpiMonthly" class="kpi-val">¥0</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-label">年間予測総額</div>
-          <div id="kpiYearly" class="kpi-val">¥0</div>
-        </div>
-      </div>
-
-      <div class="mini-heading">カテゴリ別内訳（月額換算）</div>
-      <div id="categoryBars"></div>
-
-      <div class="divider"></div>
-
       <div class="mini-heading">表示設定</div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">ダークモード</div>
+          <div class="toggle-desc">目にやさしいマットブラック配色</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="darkModeToggle" />
+          <span class="slider"></span>
+        </label>
+      </div>
       <div class="toggle-row">
         <div>
           <div class="toggle-label">通貨単位</div>
@@ -1341,6 +1941,15 @@
           <input type="checkbox" id="soundToggle" checked />
           <span class="slider"></span>
         </label>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="mini-heading">カスタムカテゴリ管理（クラウド同期対応）</div>
+      <div id="catManageList" class="cat-manage-list"></div>
+      <div class="inline-add-row">
+        <input id="newCatInput" type="text" placeholder="新しいカテゴリ名（例：学業・通信費）" maxlength="16" />
+        <button id="btnAddCategory" class="btn btn-primary" type="button" style="flex:0; height:40px; padding:0 16px; font-size:13px;">追加</button>
       </div>
 
       <div class="divider"></div>
@@ -1384,7 +1993,7 @@
       'use strict';
 
       // ==========================================
-      // Constants & Presets
+      // Constants (100% compatible with v1 storage & GAS)
       // ==========================================
       const STORAGE_KEY = 'sub_calendar_cloud_v1';
       const CLOUD_CFG_KEY = 'sub_calendar_cloud_cfg_v1';
@@ -1395,32 +2004,66 @@
       ];
       const WEEKDAYS_JA = ['日', '月', '火', '水', '木', '金', '土'];
 
+      const DEFAULT_CATEGORIES = ['エンタメ', 'AI・開発', '仕事・制作', 'クラウド', '生活・会員', 'その他'];
+      const CATEGORY_PALETTE = {
+        'エンタメ': '#E11D48',
+        'AI・開発': '#2563EB',
+        '仕事・制作': '#7C3AED',
+        'クラウド': '#0284C7',
+        '生活・会員': '#D97706',
+        'その他': '#52525B'
+      };
+      const EXTRA_CAT_COLORS = ['#0D9488', '#059669', '#EA580C', '#4F46E5', '#BE185D', '#65A30D'];
+
       const SWATCHES = [
-        '#1DB954', '#E50914', '#0061FF', '#A259FF', '#111114',
-        '#10A37F', '#FF0000', '#007AFF', '#FF9500', '#0F766E'
+        '#1DB954', '#E50914', '#2563EB', '#7C3AED', '#141417',
+        '#10A37F', '#D97706', '#0284C7', '#E11D48', '#0D9488'
       ];
 
+      // Minimalist vector symbol library (stroke 2.1, clean white icons)
+      const ICONS = {
+        music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+        play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+        tv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2"/><path d="m17 2-5 5-5-5"/></svg>',
+        spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>',
+        code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+        pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>',
+        cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>',
+        box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>',
+        book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+        game: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 13h.01M18 11h.01"/></svg>',
+        doc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+        shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+        bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+        wifi: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>'
+      };
+
       const PRESETS = [
-        { name: 'Spotify', price: 980, usd: 11.99, color: '#1DB954', glyph: 'S', category: 'エンタメ' },
-        { name: 'Netflix', price: 1590, usd: 17.99, color: '#E50914', glyph: 'N', category: 'エンタメ' },
-        { name: 'YouTube Premium', price: 1280, usd: 13.99, color: '#FF0000', glyph: 'YT', category: 'エンタメ' },
-        { name: 'Google AI Pro', price: 2900, usd: 19.99, color: '#007AFF', glyph: 'G', category: 'AI・開発' },
-        { name: 'ChatGPT Plus', price: 3000, usd: 20.00, color: '#10A37F', glyph: 'AI', category: 'AI・開発' },
-        { name: 'Figma', price: 2200, usd: 15.00, color: '#A259FF', glyph: 'Fg', category: '仕事・制作' },
-        { name: 'Dropbox', price: 1500, usd: 11.99, color: '#0061FF', glyph: 'Db', category: 'クラウド' },
-        { name: 'Amazon Prime', price: 600, usd: 14.99, color: '#FF9500', glyph: 'a', category: '生活・会員' },
-        { name: 'iCloud+', price: 400, usd: 2.99, color: '#007AFF', glyph: 'iC', category: 'クラウド' }
+        { name: 'Spotify', price: 980, usd: 11.99, color: '#1DB954', glyph: 'icon:music', category: 'エンタメ' },
+        { name: 'Netflix', price: 1590, usd: 17.99, color: '#E50914', glyph: 'icon:tv', category: 'エンタメ' },
+        { name: 'YouTube Premium', price: 1280, usd: 13.99, color: '#E11D48', glyph: 'icon:play', category: 'エンタメ' },
+        { name: 'Google AI Pro', price: 2900, usd: 19.99, color: '#2563EB', glyph: 'icon:spark', category: 'AI・開発' },
+        { name: 'ChatGPT Plus', price: 3000, usd: 20.00, color: '#10A37F', glyph: 'icon:spark', category: 'AI・開発' },
+        { name: 'Claude Pro', price: 3000, usd: 20.00, color: '#D97706', glyph: 'icon:spark', category: 'AI・開発' },
+        { name: 'GitHub Copilot', price: 1500, usd: 10.00, color: '#141417', glyph: 'icon:code', category: 'AI・開発' },
+        { name: 'Figma', price: 2200, usd: 15.00, color: '#7C3AED', glyph: 'icon:pen', category: '仕事・制作' },
+        { name: 'Adobe CC', price: 7780, usd: 59.99, color: '#E11D48', glyph: 'icon:pen', category: '仕事・制作' },
+        { name: 'Notion', price: 1500, usd: 10.00, color: '#141417', glyph: 'icon:doc', category: '仕事・制作' },
+        { name: 'Dropbox', price: 1500, usd: 11.99, color: '#0284C7', glyph: 'icon:cloud', category: 'クラウド' },
+        { name: 'iCloud+', price: 400, usd: 2.99, color: '#0284C7', glyph: 'icon:cloud', category: 'クラウド' },
+        { name: 'Amazon Prime', price: 600, usd: 14.99, color: '#D97706', glyph: 'icon:bag', category: '生活・会員' },
+        { name: 'Apple Music', price: 1080, usd: 10.99, color: '#E11D48', glyph: 'icon:music', category: 'エンタメ' },
+        { name: 'Nintendo Online', price: 306, usd: 3.99, color: '#E50914', glyph: 'icon:game', category: 'エンタメ' }
       ];
 
       const DEFAULT_SUBS = [
-        { id: 'sub_spotify', name: 'Spotify', price: 980, currency: 'JPY', day: 17, cycle: 'monthly', startMonth: 1, category: 'エンタメ', color: '#1DB954', glyph: 'S', paused: false, note: 'Standard' },
-        { id: 'sub_figma', name: 'Figma', price: 2200, currency: 'JPY', day: 21, cycle: 'monthly', startMonth: 1, category: '仕事・制作', color: '#A259FF', glyph: 'Fg', paused: false, note: 'Professional' },
-        { id: 'sub_dropbox', name: 'Dropbox', price: 1500, currency: 'JPY', day: 24, cycle: 'monthly', startMonth: 1, category: 'クラウド', color: '#0061FF', glyph: 'Db', paused: false, note: 'Plus' },
-        { id: 'sub_netflix', name: 'Netflix', price: 1590, currency: 'JPY', day: 28, cycle: 'monthly', startMonth: 1, category: 'エンタメ', color: '#E50914', glyph: 'N', paused: false, note: 'スタンダード' },
-        { id: 'sub_google', name: 'Google AI Pro', price: 2900, currency: 'JPY', day: 12, cycle: 'monthly', startMonth: 1, category: 'AI・開発', color: '#007AFF', glyph: 'G', paused: false, note: 'クラウドストレージ付' }
+        { id: 'sub_spotify', name: 'Spotify', price: 980, currency: 'JPY', day: 17, cycle: 'monthly', startMonth: 1, category: 'エンタメ', color: '#1DB954', glyph: 'icon:music', paused: false, note: 'Standard' },
+        { id: 'sub_figma', name: 'Figma', price: 2200, currency: 'JPY', day: 21, cycle: 'monthly', startMonth: 1, category: '仕事・制作', color: '#7C3AED', glyph: 'icon:pen', paused: false, note: 'Professional' },
+        { id: 'sub_dropbox', name: 'Dropbox', price: 1500, currency: 'JPY', day: 24, cycle: 'monthly', startMonth: 1, category: 'クラウド', color: '#0284C7', glyph: 'icon:cloud', paused: false, note: 'Plus' },
+        { id: 'sub_netflix', name: 'Netflix', price: 1590, currency: 'JPY', day: 28, cycle: 'monthly', startMonth: 1, category: 'エンタメ', color: '#E50914', glyph: 'icon:tv', paused: false, note: 'スタンダード' },
+        { id: 'sub_google', name: 'Google AI Pro', price: 2900, currency: 'JPY', day: 12, cycle: 'monthly', startMonth: 1, category: 'AI・開発', color: '#2563EB', glyph: 'icon:spark', paused: false, note: 'クラウドストレージ付' }
       ];
 
-      // Detect if hosted directly inside Google Apps Script HtmlService
       const IS_GAS_HOSTED = typeof window.google !== 'undefined' && window.google.script && window.google.script.run;
 
       // ==========================================
@@ -1428,23 +2071,29 @@
       // ==========================================
       const now = new Date();
       const state = {
+        activeView: 'calendar', // calendar | analytics
         year: now.getFullYear(),
-        month: now.getMonth(), // 0-indexed
+        month: now.getMonth(),
         selectedDay: null,
+        selectedCategory: 'ALL',
+        searchQuery: '',
         sortBy: 'date',
+        heroMode: 'remaining', // remaining | full
+        selectedDonutCat: null,
+        selectedBarMonth: now.getMonth(),
         subscriptions: [],
         settings: {
           currency: 'JPY',
           soundEnabled: true,
+          theme: 'light',
+          customCategories: '[]', // JSON string for seamless GAS Settings sheet sync
           updatedAt: ''
         },
-        cloudConfig: {
-          url: '',
-          token: ''
-        },
+        cloudConfig: { url: '', token: '' },
         selectedColor: SWATCHES[0],
+        selectedIconKey: '',
         deleteArmed: false,
-        syncStatus: 'local' // local | syncing | synced | offline
+        syncStatus: 'local'
       };
 
       // ==========================================
@@ -1466,17 +2115,14 @@
           }
           const src = audioCtx.createBufferSource();
           src.buffer = buffer;
-
           const filter = audioCtx.createBiquadFilter();
           filter.type = 'bandpass';
           filter.frequency.setValueAtTime(1400, audioCtx.currentTime);
           filter.frequency.exponentialRampToValueAtTime(2800, audioCtx.currentTime + duration);
           filter.Q.value = 1.1;
-
           const gain = audioCtx.createGain();
           gain.gain.setValueAtTime(0.32, audioCtx.currentTime);
           gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-
           src.connect(filter);
           filter.connect(gain);
           gain.connect(audioCtx.destination);
@@ -1485,8 +2131,14 @@
       }
 
       // ==========================================
-      // Utilities & Formatting
+      // Helpers
       // ==========================================
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
       function formatMoney(amount, currency = state.settings.currency) {
         const val = Number(amount) || 0;
         if (currency === 'USD') {
@@ -1504,10 +2156,50 @@
       }
 
       function appliesToMonth(sub, monthZero) {
-        if (sub.cycle === 'yearly') {
-          return Number(sub.startMonth || 1) === (monthZero + 1);
-        }
+        if (sub.cycle === 'yearly') return Number(sub.startMonth || 1) === (monthZero + 1);
         return true;
+      }
+
+      function getCustomCategories() {
+        try {
+          const parsed = JSON.parse(state.settings.customCategories || '[]');
+          return Array.isArray(parsed) ? parsed.filter((c) => typeof c === 'string' && c.trim()) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function getAllCategories() {
+        const set = new Set([...DEFAULT_CATEGORIES, ...getCustomCategories()]);
+        state.subscriptions.forEach((s) => { if (s.category) set.add(s.category); });
+        return Array.from(set);
+      }
+
+      function getCategoryColor(cat) {
+        if (CATEGORY_PALETTE[cat]) return CATEGORY_PALETTE[cat];
+        const customs = getCustomCategories();
+        const idx = customs.indexOf(cat);
+        if (idx >= 0) return EXTRA_CAT_COLORS[idx % EXTRA_CAT_COLORS.length];
+        let hash = 0;
+        for (let i = 0; i < String(cat).length; i++) hash = ((hash << 5) - hash) + cat.charCodeAt(i);
+        return EXTRA_CAT_COLORS[Math.abs(hash) % EXTRA_CAT_COLORS.length];
+      }
+
+      function renderSubGlyphHtml(sub) {
+        const g = String(sub.glyph || '');
+        if (g.startsWith('icon:')) {
+          const key = g.slice(5);
+          if (ICONS[key]) return ICONS[key];
+        }
+        if (g.trim()) return escapeHtml(g.trim().slice(0, 2));
+        return escapeHtml(String(sub.name || 'S').slice(0, 2));
+      }
+
+      function applyTheme(theme) {
+        const t = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+        const meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', t === 'dark' ? '#111114' : '#ECEFEF');
       }
 
       function showToast(msg, isError = false) {
@@ -1524,7 +2216,7 @@
       }
 
       // ==========================================
-      // Sync Status UI (Spinner -> Check Draw)
+      // Sync Status UI
       // ==========================================
       function setSyncStatus(status, labelOverride) {
         state.syncStatus = status;
@@ -1549,15 +2241,14 @@
       }
 
       // ==========================================
-      // Persistence & Cloud Sync Engine
+      // Persistence & Cloud Sync
       // ==========================================
       function saveLocal() {
-        const payload = {
-          subscriptions: state.subscriptions,
-          settings: state.settings
-        };
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            subscriptions: state.subscriptions,
+            settings: state.settings
+          }));
           localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(state.cloudConfig));
         } catch (_) {}
       }
@@ -1571,10 +2262,12 @@
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed.subscriptions)) state.subscriptions = parsed.subscriptions;
             if (parsed.settings) state.settings = Object.assign(state.settings, parsed.settings);
+            applyTheme(state.settings.theme);
             return true;
           }
         } catch (_) {}
         state.subscriptions = JSON.parse(JSON.stringify(DEFAULT_SUBS));
+        applyTheme(state.settings.theme);
         return false;
       }
 
@@ -1612,7 +2305,6 @@
 
         setSyncStatus('syncing');
         try {
-          // Use text/plain to bypass CORS OPTIONS preflight on GAS Web App
           const res = await fetch(state.cloudConfig.url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1688,19 +2380,19 @@
           setSyncStatus('offline');
           return;
         }
-        // If cloud sheet is brand new & empty, seed it with current local data
         if (Array.isArray(data.subscriptions) && data.subscriptions.length === 0 && state.subscriptions.length > 0 && !data.serverUpdatedAt) {
           pushToCloud(true);
           return;
         }
-        if (Array.isArray(data.subscriptions)) {
-          state.subscriptions = data.subscriptions;
-        }
+        if (Array.isArray(data.subscriptions)) state.subscriptions = data.subscriptions;
         if (data.settings) {
           if (data.settings.currency) state.settings.currency = data.settings.currency;
           if (typeof data.settings.soundEnabled === 'boolean') state.settings.soundEnabled = data.settings.soundEnabled;
+          if (data.settings.theme) state.settings.theme = data.settings.theme;
+          if (typeof data.settings.customCategories === 'string') state.settings.customCategories = data.settings.customCategories;
           if (data.serverUpdatedAt) state.settings.updatedAt = data.serverUpdatedAt;
         }
+        applyTheme(state.settings.theme);
         saveLocal();
         renderAll();
         setSyncStatus('synced');
@@ -1742,11 +2434,7 @@
           if (!el) return;
           if (/\d/.test(ch)) {
             const strip = el.querySelector('.odo-strip');
-            if (strip) {
-              requestAnimationFrame(() => {
-                strip.style.transform = `translateY(${-Number(ch) * 50}px)`;
-              });
-            }
+            if (strip) requestAnimationFrame(() => { strip.style.transform = `translateY(${-Number(ch) * 50}px)`; });
           } else {
             el.textContent = ch;
           }
@@ -1771,7 +2459,7 @@
         grid.innerHTML = '';
 
         const totalDays = daysInMonth(year, monthZero);
-        const firstDayOfWeek = (new Date(year, monthZero, 1).getDay() + 6) % 7; // Mon=0..Sun=6
+        const firstDayOfWeek = (new Date(year, monthZero, 1).getDay() + 6) % 7;
         const prevMonthDays = daysInMonth(year, monthZero - 1);
 
         const todayYear = now.getFullYear();
@@ -1781,13 +2469,16 @@
         const isPastMonth = (year < todayYear) || (year === todayYear && monthZero < todayMonth);
 
         const monthSubs = getMonthSubscriptions(year, monthZero).filter((s) => !s.paused);
+        const filteredForCal = state.selectedCategory === 'ALL'
+          ? monthSubs
+          : monthSubs.filter((s) => (s.category || 'その他') === state.selectedCategory);
+
         const byDay = {};
-        monthSubs.forEach((s) => {
+        filteredForCal.forEach((s) => {
           if (!byDay[s.effectiveDay]) byDay[s.effectiveDay] = [];
           byDay[s.effectiveDay].push(s);
         });
 
-        // Leading days from previous month
         for (let i = firstDayOfWeek - 1; i >= 0; i--) {
           const cell = document.createElement('div');
           cell.className = 'cal-cell outside';
@@ -1795,7 +2486,6 @@
           grid.appendChild(cell);
         }
 
-        // Current month days
         for (let d = 1; d <= totalDays; d++) {
           const cell = document.createElement('button');
           cell.type = 'button';
@@ -1812,8 +2502,8 @@
             const first = subsToday[0];
             const tile = document.createElement('div');
             tile.className = 'cal-sub-tile' + (isPast ? ' is-past' : '');
-            tile.style.background = first.color || '#111114';
-            tile.textContent = (first.glyph || first.name.slice(0, 2)).slice(0, 2);
+            tile.style.background = first.color || '#141417';
+            tile.innerHTML = renderSubGlyphHtml(first);
 
             const corner = document.createElement('span');
             corner.className = 'cal-sub-day-corner';
@@ -1845,7 +2535,6 @@
           grid.appendChild(cell);
         }
 
-        // Trailing days
         const rendered = firstDayOfWeek + totalDays;
         const remainder = rendered % 7 === 0 ? 0 : 7 - (rendered % 7);
         for (let i = 1; i <= remainder; i++) {
@@ -1856,6 +2545,37 @@
         }
       }
 
+      function renderCategoryFilterStrip(allMonthSubs) {
+        const strip = document.getElementById('catFilterStrip');
+        strip.innerHTML = '';
+
+        const counts = {};
+        allMonthSubs.forEach((s) => {
+          const c = s.category || 'その他';
+          counts[c] = (counts[c] || 0) + 1;
+        });
+
+        const makePill = (key, label, count, dotColor) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-pill' + (state.selectedCategory === key ? ' active' : '');
+          btn.innerHTML = `${dotColor ? `<span class="cat-dot" style="background:${dotColor}"></span>` : ''}${escapeHtml(label)}<span class="cat-count">${count}</span>`;
+          btn.addEventListener('click', () => {
+            state.selectedCategory = key;
+            renderAll();
+          });
+          return btn;
+        };
+
+        strip.appendChild(makePill('ALL', 'すべて', allMonthSubs.length, null));
+        getAllCategories().forEach((cat) => {
+          const cnt = counts[cat] || 0;
+          if (cnt > 0 || state.selectedCategory === cat) {
+            strip.appendChild(makePill(cat, cat, cnt, getCategoryColor(cat)));
+          }
+        });
+      }
+
       function renderHeroAndList() {
         const year = state.year;
         const monthZero = state.month;
@@ -1863,36 +2583,73 @@
         const todayDate = now.getDate();
 
         const allMonthSubs = getMonthSubscriptions(year, monthZero);
-        const activeMonthSubs = allMonthSubs.filter((s) => !s.paused);
+        const scopedMonthSubs = state.selectedCategory === 'ALL'
+          ? allMonthSubs
+          : allMonthSubs.filter((s) => (s.category || 'その他') === state.selectedCategory);
+        const activeSubs = scopedMonthSubs.filter((s) => !s.paused);
 
-        let heroTotal = 0;
-        let heroCount = 0;
-        let heroSubText = `${MONTHS_EN[monthZero]} の合計`;
+        const monthTotal = activeSubs.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+        const remainingSubs = activeSubs.filter((s) => s.effectiveDay >= todayDate);
+        const remainingTotal = remainingSubs.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
+        const paidTotal = Math.max(0, monthTotal - remainingTotal);
+
+        const progressWrap = document.getElementById('monthProgressWrap');
+        let heroTotal = monthTotal;
+        let heroCount = activeSubs.length;
+        let heroSubText = `${year}年${monthZero + 1}月の予定`;
 
         if (isCurrentMonth) {
-          const remaining = activeMonthSubs.filter((s) => s.effectiveDay >= todayDate);
-          heroTotal = remaining.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
-          heroCount = remaining.length;
-          heroSubText = '今月の残り支払い';
+          progressWrap.style.display = monthTotal > 0 ? 'block' : 'none';
+          const paidPct = monthTotal > 0 ? Math.round((paidTotal / monthTotal) * 100) : 0;
+          document.getElementById('monthProgressFill').style.width = `${paidPct}%`;
+          document.getElementById('paidMeta').textContent = `支払済 ${formatMoney(paidTotal)}`;
+          document.getElementById('totalMeta').textContent = `月計 ${formatMoney(monthTotal)}`;
+
+          if (state.heroMode === 'remaining') {
+            heroTotal = remainingTotal;
+            heroCount = remainingSubs.length;
+            heroSubText = state.selectedCategory === 'ALL' ? '今月の残り支払い ▾' : `${state.selectedCategory}・残り ▾`;
+          } else {
+            heroTotal = monthTotal;
+            heroCount = activeSubs.length;
+            heroSubText = state.selectedCategory === 'ALL' ? '今月の総額 ▾' : `${state.selectedCategory}・今月計 ▾`;
+          }
         } else {
-          heroTotal = activeMonthSubs.reduce((sum, s) => sum + (Number(s.price) || 0), 0);
-          heroCount = activeMonthSubs.length;
-          heroSubText = `${year}年${monthZero + 1}月の予定`;
+          progressWrap.style.display = 'none';
+          if (state.selectedCategory !== 'ALL') {
+            heroSubText = `${year}年${monthZero + 1}月・${state.selectedCategory}`;
+          }
         }
 
         renderOdometer(formatMoney(heroTotal));
         document.getElementById('heroSubtitle').textContent = heroSubText;
         document.getElementById('heroCountPill').textContent = `${heroCount}件`;
 
+        renderCategoryFilterStrip(allMonthSubs);
+
         // Filter & Sort List
         const filterBtn = document.getElementById('clearDayFilter');
-        let listItems = allMonthSubs.slice();
+        const dayAddCta = document.getElementById('dayAddCta');
+        let listItems = scopedMonthSubs.slice();
+
         if (state.selectedDay !== null) {
           listItems = listItems.filter((s) => s.effectiveDay === state.selectedDay);
           filterBtn.style.display = 'inline-flex';
           filterBtn.textContent = `${monthZero + 1}/${state.selectedDay} のみ ×`;
+          dayAddCta.style.display = 'inline-flex';
+          dayAddCta.textContent = `＋ ${monthZero + 1}月${state.selectedDay}日にサブスクを追加`;
         } else {
           filterBtn.style.display = 'none';
+          dayAddCta.style.display = 'none';
+        }
+
+        const q = state.searchQuery.trim().toLowerCase();
+        if (q) {
+          listItems = listItems.filter((s) =>
+            String(s.name || '').toLowerCase().includes(q) ||
+            String(s.note || '').toLowerCase().includes(q) ||
+            String(s.category || '').toLowerCase().includes(q)
+          );
         }
 
         if (state.sortBy === 'price') {
@@ -1917,9 +2674,11 @@
         if (listItems.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'empty-state';
-          empty.textContent = state.selectedDay
-            ? `${monthZero + 1}月${state.selectedDay}日のサブスクはありません`
-            : 'この月に予定されているサブスクはありません。「＋ 追加」から登録できます。';
+          empty.textContent = q
+            ? `「${state.searchQuery}」に一致するサブスクが見つかりません`
+            : state.selectedDay
+              ? `${monthZero + 1}月${state.selectedDay}日のサブスクはありません`
+              : '該当するサブスクはありません。「＋ 追加」から登録できます。';
           listEl.appendChild(empty);
           return;
         }
@@ -1929,33 +2688,236 @@
           row.className = 'sub-row' + (sub.paused ? ' paused' : '');
           const dt = new Date(year, monthZero, sub.effectiveDay);
           const weekday = WEEKDAYS_JA[dt.getDay()];
+          const cat = sub.category || 'その他';
+          const catCol = getCategoryColor(cat);
           const cycleBadge = sub.cycle === 'yearly' ? '<span class="sub-badge">年払い</span>' : '';
           const pausedBadge = sub.paused ? '<span class="sub-badge">停止中</span>' : '';
+          const isPaid = isCurrentMonth && sub.effectiveDay < todayDate && !sub.paused;
 
           row.innerHTML = `
             <div class="sub-row-left">
-              <div class="sub-avatar" style="background:${escapeHtml(sub.color || '#111114')}">${escapeHtml((sub.glyph || sub.name.slice(0, 2)).slice(0, 2))}</div>
+              <div class="sub-avatar" style="background:${escapeHtml(sub.color || '#141417')}">${renderSubGlyphHtml(sub)}</div>
               <div class="sub-info">
                 <div class="sub-name">${escapeHtml(sub.name)} ${cycleBadge} ${pausedBadge}</div>
-                <div class="sub-date">${monthZero + 1}月${sub.effectiveDay}日（${weekday}）${sub.note ? ' · ' + escapeHtml(sub.note) : ''}</div>
+                <div class="sub-meta-row">
+                  <span>${monthZero + 1}月${sub.effectiveDay}日（${weekday}）</span>
+                  <span>·</span>
+                  <span class="sub-cat-tag"><span class="cat-dot" style="background:${catCol}"></span>${escapeHtml(cat)}</span>
+                  ${sub.note ? `<span>· ${escapeHtml(sub.note)}</span>` : ''}
+                </div>
               </div>
             </div>
-            <div class="sub-price">${formatMoney(sub.price)}</div>
+            <div class="sub-price-col">
+              <div class="sub-price">${formatMoney(sub.price)}</div>
+              ${isPaid ? '<div class="sub-price-sub">支払済</div>' : (sub.cycle === 'yearly' ? `<div class="sub-price-sub">月換算 ${formatMoney(sub.price / 12)}</div>` : '')}
+            </div>
           `;
           row.addEventListener('click', () => openEditSheet(sub));
           listEl.appendChild(row);
         });
       }
 
-      function escapeHtml(str) {
-        return String(str || '').replace(/[&<>"']/g, (m) => ({
-          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[m]));
+      // ==========================================
+      // Analytics & Interactive Charts Rendering
+      // ==========================================
+      function renderAnalytics() {
+        const active = state.subscriptions.filter((s) => !s.paused);
+        let monthlyTotal = 0;
+        const catTotals = {};
+        const catCounts = {};
+
+        active.forEach((s) => {
+          const m = s.cycle === 'yearly' ? (Number(s.price) || 0) / 12 : (Number(s.price) || 0);
+          monthlyTotal += m;
+          const cat = s.category || 'その他';
+          catTotals[cat] = (catTotals[cat] || 0) + m;
+          catCounts[cat] = (catCounts[cat] || 0) + 1;
+        });
+
+        const yearlyTotal = monthlyTotal * 12;
+        const dailyTotal = yearlyTotal / 365;
+
+        document.getElementById('anKpiMonthly').textContent = formatMoney(monthlyTotal);
+        document.getElementById('anKpiYearly').textContent = formatMoney(yearlyTotal);
+        document.getElementById('anKpiDaily').textContent = formatMoney(dailyTotal);
+
+        renderDonutChart(catTotals, catCounts, monthlyTotal, active.length);
+        renderYearlyBarChart(active);
+        renderTopRanking(active);
+      }
+
+      function renderDonutChart(catTotals, catCounts, totalMonthly, totalCount) {
+        const svg = document.getElementById('donutSvg');
+        const legend = document.getElementById('donutLegend');
+        svg.innerHTML = '';
+        legend.innerHTML = '';
+
+        const entries = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+        const r = 74;
+        const circumference = 2 * Math.PI * r;
+
+        // Background track
+        const bgCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        bgCircle.setAttribute('cx', '100');
+        bgCircle.setAttribute('cy', '100');
+        bgCircle.setAttribute('r', String(r));
+        bgCircle.setAttribute('fill', 'none');
+        bgCircle.setAttribute('stroke', 'var(--surface-subtle)');
+        bgCircle.setAttribute('stroke-width', '24');
+        svg.appendChild(bgCircle);
+
+        if (state.selectedDonutCat && !catTotals[state.selectedDonutCat]) {
+          state.selectedDonutCat = null;
+        }
+
+        const updateCenter = () => {
+          const sel = state.selectedDonutCat;
+          if (sel && catTotals[sel]) {
+            const pct = totalMonthly > 0 ? Math.round((catTotals[sel] / totalMonthly) * 100) : 0;
+            document.getElementById('donutCenterLabel').textContent = sel;
+            document.getElementById('donutCenterVal').textContent = formatMoney(catTotals[sel]);
+            document.getElementById('donutCenterSub').textContent = `${catCounts[sel]}件 · ${pct}%`;
+          } else {
+            document.getElementById('donutCenterLabel').textContent = '月額換算合計';
+            document.getElementById('donutCenterVal').textContent = formatMoney(totalMonthly);
+            document.getElementById('donutCenterSub').textContent = `${totalCount}件稼働中`;
+          }
+        };
+        updateCenter();
+
+        if (entries.length === 0 || totalMonthly <= 0) {
+          legend.innerHTML = '<div class="empty-state" style="padding:18px;">集計対象となるアクティブなサブスクがありません</div>';
+          return;
+        }
+
+        let offset = 0;
+        entries.forEach(([cat, val]) => {
+          const ratio = val / totalMonthly;
+          const segLen = Math.max(0, ratio * circumference - (entries.length > 1 ? 2.5 : 0));
+          const col = getCategoryColor(cat);
+          const isSel = state.selectedDonutCat === cat;
+          const isDim = state.selectedDonutCat !== null && !isSel;
+
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', '100');
+          circle.setAttribute('cy', '100');
+          circle.setAttribute('r', String(r));
+          circle.setAttribute('stroke', col);
+          circle.setAttribute('stroke-dasharray', `${segLen} ${circumference}`);
+          circle.setAttribute('stroke-dashoffset', String(-offset));
+          circle.setAttribute('class', 'donut-seg' + (isSel ? ' active' : '') + (isDim ? ' dimmed' : ''));
+          circle.addEventListener('click', () => {
+            state.selectedDonutCat = (state.selectedDonutCat === cat) ? null : cat;
+            renderDonutChart(catTotals, catCounts, totalMonthly, totalCount);
+          });
+          svg.appendChild(circle);
+          offset += ratio * circumference;
+
+          const pct = Math.round(ratio * 100);
+          const row = document.createElement('div');
+          row.className = 'legend-row' + (isSel ? ' active' : '') + (isDim ? ' dimmed' : '');
+          row.innerHTML = `
+            <div class="legend-left">
+              <span class="cat-dot" style="background:${col}; width:9px; height:9px;"></span>
+              <span>${escapeHtml(cat)}</span>
+              <span style="font-size:11px; color:var(--ink-muted); font-weight:500;">(${catCounts[cat]})</span>
+            </div>
+            <div class="legend-right">
+              <strong>${formatMoney(val)}</strong>
+              <span class="legend-pct">${pct}%</span>
+            </div>
+          `;
+          row.addEventListener('click', () => {
+            state.selectedDonutCat = (state.selectedDonutCat === cat) ? null : cat;
+            renderDonutChart(catTotals, catCounts, totalMonthly, totalCount);
+          });
+          legend.appendChild(row);
+        });
+      }
+
+      function renderYearlyBarChart(activeSubs) {
+        const grid = document.getElementById('barChartGrid');
+        grid.innerHTML = '';
+
+        const monthlySums = [];
+        let maxSum = 1;
+        for (let m = 0; m < 12; m++) {
+          const items = activeSubs.filter((s) => appliesToMonth(s, m));
+          const sum = items.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
+          const hasYearly = items.some((s) => s.cycle === 'yearly');
+          monthlySums.push({ month: m, sum, count: items.length, hasYearly });
+          if (sum > maxSum) maxSum = sum;
+        }
+
+        const selObj = monthlySums[state.selectedBarMonth] || monthlySums[now.getMonth()];
+        document.getElementById('barDetailText').textContent = `${selObj.month + 1}月：${formatMoney(selObj.sum)}`;
+        document.getElementById('barDetailSub').textContent = `${selObj.count}件${selObj.hasYearly ? '（年払い更新あり）' : ''}`;
+
+        monthlySums.forEach((item) => {
+          const col = document.createElement('div');
+          const isCur = item.month === now.getMonth();
+          const isSel = item.month === state.selectedBarMonth;
+          col.className = 'bar-col' + (isCur ? ' current' : '') + (isSel ? ' selected' : '') + (item.hasYearly ? ' has-yearly' : '');
+          const heightPct = item.sum > 0 ? Math.max(8, Math.round((item.sum / maxSum) * 100)) : 3;
+
+          col.innerHTML = `
+            <div class="bar-track">
+              <div class="bar-fill" style="height:${heightPct}%"></div>
+            </div>
+            <span class="bar-label">${item.month + 1}</span>
+          `;
+          col.addEventListener('click', () => {
+            state.selectedBarMonth = item.month;
+            renderYearlyBarChart(activeSubs);
+          });
+          grid.appendChild(col);
+        });
+      }
+
+      function renderTopRanking(activeSubs) {
+        const container = document.getElementById('rankList');
+        container.innerHTML = '';
+
+        const ranked = activeSubs
+          .map((s) => ({
+            sub: s,
+            monthly: s.cycle === 'yearly' ? (Number(s.price) || 0) / 12 : (Number(s.price) || 0)
+          }))
+          .sort((a, b) => b.monthly - a.monthly)
+          .slice(0, 5);
+
+        if (ranked.length === 0) {
+          container.innerHTML = '<div class="empty-state" style="padding:18px;">データがありません</div>';
+          return;
+        }
+
+        const topVal = Math.max(1, ranked[0].monthly);
+        ranked.forEach((item) => {
+          const pct = Math.max(6, Math.round((item.monthly / topVal) * 100));
+          const el = document.createElement('div');
+          el.className = 'rank-item';
+          el.innerHTML = `
+            <div class="rank-top">
+              <div class="rank-name">
+                <span class="rank-mini-icon" style="background:${escapeHtml(item.sub.color || '#141417')}">${renderSubGlyphHtml(item.sub)}</span>
+                <span>${escapeHtml(item.sub.name)}</span>
+                ${item.sub.cycle === 'yearly' ? '<span class="sub-badge">年払い</span>' : ''}
+              </div>
+              <span style="font-variant-numeric:tabular-nums;">${formatMoney(item.monthly)}<span style="font-size:11px; color:var(--ink-muted); font-weight:500;"> /月</span></span>
+            </div>
+            <div class="rank-track">
+              <div class="rank-fill" style="width:${pct}%; background:${escapeHtml(item.sub.color || '#141417')};"></div>
+            </div>
+          `;
+          el.addEventListener('click', () => openEditSheet(item.sub));
+          container.appendChild(el);
+        });
       }
 
       function renderAll() {
         renderCalendarGrid(document.getElementById('calendarPage'), state.year, state.month);
         renderHeroAndList();
+        renderAnalytics();
       }
 
       // ==========================================
@@ -1973,43 +2935,29 @@
         clone.removeAttribute('id');
         clone.classList.add('flip-overlay');
 
-        // Compute new year/month
         const nextDate = new Date(state.year, state.month + delta, 1);
         state.year = nextDate.getFullYear();
         state.month = nextDate.getMonth();
         state.selectedDay = null;
 
         if (delta > 0) {
-          // Next month: peel old page UP & away, reveal new page underneath
           book.appendChild(clone);
           renderAll();
           clone.classList.add('flip-out-next');
-          clone.addEventListener('animationend', () => {
-            clone.remove();
-            isFlipping = false;
-          }, { once: true });
+          clone.addEventListener('animationend', () => { clone.remove(); isFlipping = false; }, { once: true });
         } else {
-          // Prev month: drop new page DOWN onto stack
           renderCalendarGrid(clone, state.year, state.month);
           book.appendChild(clone);
           clone.classList.add('flip-in-prev');
-          clone.addEventListener('animationend', () => {
-            renderAll();
-            clone.remove();
-            isFlipping = false;
-          }, { once: true });
+          clone.addEventListener('animationend', () => { renderAll(); clone.remove(); isFlipping = false; }, { once: true });
         }
       }
 
       // ==========================================
-      // Bottom Sheet Helpers
+      // Bottom Sheets & Forms
       // ==========================================
-      function openSheet(id) {
-        document.getElementById(id).classList.add('open');
-      }
-      function closeSheet(id) {
-        document.getElementById(id).classList.remove('open');
-      }
+      function openSheet(id) { document.getElementById(id).classList.add('open'); }
+      function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
 
       function renderSwatches() {
         const row = document.getElementById('swatchRow');
@@ -2019,12 +2967,40 @@
           btn.type = 'button';
           btn.className = 'swatch' + (state.selectedColor === hex ? ' active' : '');
           btn.style.background = hex;
-          btn.addEventListener('click', () => {
-            state.selectedColor = hex;
-            renderSwatches();
-          });
+          btn.addEventListener('click', () => { state.selectedColor = hex; renderSwatches(); });
           row.appendChild(btn);
         });
+      }
+
+      function renderIconPicker() {
+        const grid = document.getElementById('iconPickerGrid');
+        grid.innerHTML = '';
+
+        Object.entries(ICONS).forEach(([key, svgHtml]) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'icon-pick-btn' + (state.selectedIconKey === key ? ' active' : '');
+          btn.title = key;
+          btn.innerHTML = svgHtml;
+          btn.addEventListener('click', () => {
+            state.selectedIconKey = (state.selectedIconKey === key) ? '' : key;
+            if (state.selectedIconKey) document.getElementById('subGlyph').value = '';
+            renderIconPicker();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      function populateCategorySelect(selectedCat) {
+        const sel = document.getElementById('subCategory');
+        sel.innerHTML = '';
+        getAllCategories().forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c;
+          opt.textContent = c;
+          sel.appendChild(opt);
+        });
+        if (selectedCat) sel.value = selectedCat;
       }
 
       function renderPresets() {
@@ -2038,9 +3014,16 @@
           btn.addEventListener('click', () => {
             document.getElementById('subName').value = p.name;
             document.getElementById('subPrice').value = state.settings.currency === 'USD' ? p.usd : p.price;
-            document.getElementById('subCategory').value = p.category;
-            document.getElementById('subGlyph').value = p.glyph;
+            populateCategorySelect(p.category);
+            if (p.glyph.startsWith('icon:')) {
+              state.selectedIconKey = p.glyph.slice(5);
+              document.getElementById('subGlyph').value = '';
+            } else {
+              state.selectedIconKey = '';
+              document.getElementById('subGlyph').value = p.glyph;
+            }
             state.selectedColor = p.color;
+            renderIconPicker();
             renderSwatches();
           });
           strip.appendChild(btn);
@@ -2061,8 +3044,15 @@
           document.getElementById('subDay').value = sub.day;
           document.getElementById('subCycle').value = sub.cycle || 'monthly';
           document.getElementById('subStartMonth').value = String(sub.startMonth || (state.month + 1));
-          document.getElementById('subCategory').value = sub.category || 'その他';
-          document.getElementById('subGlyph').value = sub.glyph || '';
+          populateCategorySelect(sub.category || 'その他');
+          const g = String(sub.glyph || '');
+          if (g.startsWith('icon:')) {
+            state.selectedIconKey = g.slice(5);
+            document.getElementById('subGlyph').value = '';
+          } else {
+            state.selectedIconKey = '';
+            document.getElementById('subGlyph').value = g;
+          }
           document.getElementById('subNote').value = sub.note || '';
           document.getElementById('subPaused').checked = Boolean(sub.paused);
           document.getElementById('pausedToggleRow').style.display = 'flex';
@@ -2072,53 +3062,63 @@
           document.getElementById('editSheetTitle').textContent = 'サブスクリプションを追加';
           document.getElementById('subId').value = '';
           document.getElementById('subForm').reset();
+          populateCategorySelect(state.selectedCategory !== 'ALL' ? state.selectedCategory : DEFAULT_CATEGORIES[0]);
           document.getElementById('subDay').value = defaultDay || now.getDate();
           document.getElementById('subStartMonth').value = String(state.month + 1);
           document.getElementById('pausedToggleRow').style.display = 'none';
           delBtn.style.display = 'none';
           state.selectedColor = SWATCHES[0];
+          state.selectedIconKey = '';
         }
 
         document.getElementById('startMonthField').style.display =
           document.getElementById('subCycle').value === 'yearly' ? 'block' : 'none';
+        renderIconPicker();
         renderSwatches();
         renderPresets();
         openSheet('editSheet');
       }
 
-      function openInfoSheet() {
-        const active = state.subscriptions.filter((s) => !s.paused);
-        let monthlyEq = 0;
-        const byCat = {};
-        active.forEach((s) => {
-          const m = s.cycle === 'yearly' ? (Number(s.price) || 0) / 12 : (Number(s.price) || 0);
-          monthlyEq += m;
-          const c = s.category || 'その他';
-          byCat[c] = (byCat[c] || 0) + m;
+      function renderCategoryManager() {
+        const list = document.getElementById('catManageList');
+        list.innerHTML = '';
+        const customs = getCustomCategories();
+
+        DEFAULT_CATEGORIES.forEach((c) => {
+          const el = document.createElement('span');
+          el.className = 'cat-manage-chip';
+          el.innerHTML = `<span class="cat-dot" style="background:${getCategoryColor(c)}"></span>${escapeHtml(c)}`;
+          list.appendChild(el);
         });
 
-        document.getElementById('kpiMonthly').textContent = formatMoney(monthlyEq);
-        document.getElementById('kpiYearly').textContent = formatMoney(monthlyEq * 12);
+        customs.forEach((c) => {
+          const el = document.createElement('span');
+          el.className = 'cat-manage-chip';
+          el.innerHTML = `<span class="cat-dot" style="background:${getCategoryColor(c)}"></span>${escapeHtml(c)}`;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'cat-del-btn';
+          del.textContent = '×';
+          del.title = 'カテゴリを削除';
+          del.addEventListener('click', async () => {
+            const next = customs.filter((x) => x !== c);
+            state.settings.customCategories = JSON.stringify(next);
+            if (state.selectedCategory === c) state.selectedCategory = 'ALL';
+            renderCategoryManager();
+            renderAll();
+            await pushToCloud(true);
+            showToast(`カテゴリ「${c}」を削除しました`);
+          });
+          el.appendChild(del);
+          list.appendChild(el);
+        });
+      }
+
+      function openInfoSheet() {
+        document.getElementById('darkModeToggle').checked = state.settings.theme === 'dark';
         document.getElementById('btnCurrencyToggle').textContent = state.settings.currency === 'USD' ? '$ USD' : '¥ JPY';
         document.getElementById('soundToggle').checked = Boolean(state.settings.soundEnabled);
-
-        const bars = document.getElementById('categoryBars');
-        bars.innerHTML = '';
-        const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
-        if (entries.length === 0) {
-          bars.innerHTML = '<div style="font-size:12px;color:var(--ink-secondary);">集計対象がありません</div>';
-        } else {
-          entries.forEach(([cat, val]) => {
-            const pct = monthlyEq > 0 ? Math.round((val / monthlyEq) * 100) : 0;
-            const row = document.createElement('div');
-            row.className = 'cat-bar-row';
-            row.innerHTML = `
-              <div class="cat-bar-meta"><span>${escapeHtml(cat)}</span><span>${formatMoney(val)} (${pct}%)</span></div>
-              <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
-            `;
-            bars.appendChild(row);
-          });
-        }
+        renderCategoryManager();
 
         if (IS_GAS_HOSTED) {
           document.getElementById('gasAutoNotice').style.display = 'block';
@@ -2129,12 +3129,11 @@
           document.getElementById('cloudUrl').value = state.cloudConfig.url || '';
           document.getElementById('cloudToken').value = state.cloudConfig.token || '';
         }
-
         openSheet('infoSheet');
       }
 
       // ==========================================
-      // Export / Import (JSON & CSV)
+      // Export / Import
       // ==========================================
       function downloadFile(content, filename, mime) {
         const blob = new Blob([content], { type: mime });
@@ -2162,8 +3161,7 @@
         const cols = ['name', 'price', 'currency', 'day', 'cycle', 'startMonth', 'category', 'paused', 'note'];
         const lines = [cols.join(',')];
         state.subscriptions.forEach((s) => {
-          const vals = cols.map((c) => `"${String(s[c] ?? '').replace(/"/g, '""')}"`);
-          lines.push(vals.join(','));
+          lines.push(cols.map((c) => `"${String(s[c] ?? '').replace(/"/g, '""')}"`).join(','));
         });
         downloadFile('\uFEFF' + lines.join('\r\n'), `subscriptions-${now.toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8');
         showToast('CSVファイルを書き出しました');
@@ -2172,7 +3170,27 @@
       // ==========================================
       // Event Bindings
       // ==========================================
+      function switchView(viewName) {
+        state.activeView = viewName;
+        const seg = document.getElementById('viewSeg');
+        seg.setAttribute('data-active', viewName);
+        seg.querySelectorAll('.seg-btn').forEach((btn) => {
+          const active = btn.dataset.view === viewName;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', String(active));
+        });
+        document.getElementById('viewCalendar').classList.toggle('active', viewName === 'calendar');
+        document.getElementById('viewAnalytics').classList.toggle('active', viewName === 'analytics');
+        if (viewName === 'analytics') renderAnalytics();
+      }
+
       function bindEvents() {
+        // View Switcher
+        document.querySelectorAll('#viewSeg .seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchView(btn.dataset.view));
+        });
+
+        // Calendar navigation
         document.getElementById('btnPrevMonth').addEventListener('click', () => changeMonth(-1));
         document.getElementById('btnNextMonth').addEventListener('click', () => changeMonth(1));
         document.getElementById('calMonthLabel').addEventListener('click', () => {
@@ -2183,14 +3201,45 @@
           showToast('今月に戻りました');
         });
 
-        document.getElementById('fabAdd').addEventListener('click', () => openEditSheet(null));
+        // Hero mode toggle (remaining <-> full month)
+        document.getElementById('heroModeToggle').addEventListener('click', () => {
+          if (state.year === now.getFullYear() && state.month === now.getMonth()) {
+            state.heroMode = state.heroMode === 'remaining' ? 'full' : 'remaining';
+            renderHeroAndList();
+          }
+        });
+
+        // Bar chart jump to month
+        document.getElementById('barJumpBtn').addEventListener('click', () => {
+          state.year = now.getFullYear();
+          state.month = state.selectedBarMonth;
+          state.selectedDay = null;
+          renderAll();
+          switchView('calendar');
+        });
+
+        // Search input
+        const searchInput = document.getElementById('searchInput');
+        const searchClear = document.getElementById('searchClear');
+        searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          searchClear.classList.toggle('show', state.searchQuery.length > 0);
+          renderHeroAndList();
+        });
+        searchClear.addEventListener('click', () => {
+          state.searchQuery = '';
+          searchInput.value = '';
+          searchClear.classList.remove('show');
+          renderHeroAndList();
+        });
+
+        // FAB & Day Add CTA & Settings
+        document.getElementById('fabAdd').addEventListener('click', () => openEditSheet(null, state.selectedDay));
+        document.getElementById('dayAddCta').addEventListener('click', () => openEditSheet(null, state.selectedDay));
         document.getElementById('btnInfo').addEventListener('click', openInfoSheet);
         document.getElementById('syncPill').addEventListener('click', () => {
-          if (IS_GAS_HOSTED || state.cloudConfig.url) {
-            pullFromCloud(true);
-          } else {
-            openInfoSheet();
-          }
+          if (IS_GAS_HOSTED || state.cloudConfig.url) pullFromCloud(true);
+          else openInfoSheet();
         });
 
         document.getElementById('clearDayFilter').addEventListener('click', () => {
@@ -2207,26 +3256,27 @@
           document.getElementById('startMonthField').style.display = e.target.value === 'yearly' ? 'block' : 'none';
         });
 
-        // Close sheets via backdrop or close buttons
+        document.getElementById('subGlyph').addEventListener('input', (e) => {
+          if (e.target.value.trim()) {
+            state.selectedIconKey = '';
+            renderIconPicker();
+          }
+        });
+
+        // Close sheets
         document.querySelectorAll('[data-close]').forEach((btn) => {
           btn.addEventListener('click', () => closeSheet(btn.dataset.close));
         });
         document.querySelectorAll('.sheet-backdrop').forEach((bd) => {
-          bd.addEventListener('click', (e) => {
-            if (e.target === bd) closeSheet(bd.id);
-          });
+          bd.addEventListener('click', (e) => { if (e.target === bd) closeSheet(bd.id); });
         });
 
-        // Form submit (Add / Edit)
+        // Form submit
         document.getElementById('subForm').addEventListener('submit', async (e) => {
           e.preventDefault();
-          const nameEl = document.getElementById('subName');
-          const priceEl = document.getElementById('subPrice');
-          const dayEl = document.getElementById('subDay');
-
-          const name = nameEl.value.trim();
-          const price = Number(priceEl.value);
-          const day = Math.min(31, Math.max(1, Math.round(Number(dayEl.value) || 1)));
+          const name = document.getElementById('subName').value.trim();
+          const price = Number(document.getElementById('subPrice').value);
+          const day = Math.min(31, Math.max(1, Math.round(Number(document.getElementById('subDay').value) || 1)));
 
           if (!name || Number.isNaN(price) || price < 0) {
             const panel = document.querySelector('#editSheet .sheet-panel');
@@ -2238,6 +3288,11 @@
           }
 
           const existingId = document.getElementById('subId').value;
+          const customGlyph = document.getElementById('subGlyph').value.trim();
+          const finalGlyph = state.selectedIconKey
+            ? ('icon:' + state.selectedIconKey)
+            : (customGlyph || name.slice(0, 2)).slice(0, 2);
+
           const record = {
             id: existingId || ('sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
             name,
@@ -2248,7 +3303,7 @@
             startMonth: Number(document.getElementById('subStartMonth').value) || 1,
             category: document.getElementById('subCategory').value,
             color: state.selectedColor,
-            glyph: (document.getElementById('subGlyph').value.trim() || name.slice(0, 2)).slice(0, 2),
+            glyph: finalGlyph,
             paused: existingId ? document.getElementById('subPaused').checked : false,
             note: document.getElementById('subNote').value.trim(),
             updatedAt: new Date().toISOString()
@@ -2266,7 +3321,7 @@
           await pushToCloud(false);
         });
 
-        // Two-step delete guard
+        // Two-step delete
         document.getElementById('btnDeleteSub').addEventListener('click', async () => {
           const btn = document.getElementById('btnDeleteSub');
           if (!state.deleteArmed) {
@@ -2281,11 +3336,34 @@
           await pushToCloud(false);
         });
 
-        // Currency & Sound settings
+        // Add custom category
+        document.getElementById('btnAddCategory').addEventListener('click', async () => {
+          const input = document.getElementById('newCatInput');
+          const val = input.value.trim();
+          if (!val) return;
+          if (getAllCategories().includes(val)) {
+            showToast('同じ名前のカテゴリがすでにあります', true);
+            return;
+          }
+          const next = [...getCustomCategories(), val];
+          state.settings.customCategories = JSON.stringify(next);
+          input.value = '';
+          renderCategoryManager();
+          renderAll();
+          await pushToCloud(true);
+          showToast(`カテゴリ「${val}」を追加しました`);
+        });
+
+        // Display settings
+        document.getElementById('darkModeToggle').addEventListener('change', async (e) => {
+          state.settings.theme = e.target.checked ? 'dark' : 'light';
+          applyTheme(state.settings.theme);
+          await pushToCloud(true);
+        });
+
         document.getElementById('btnCurrencyToggle').addEventListener('click', async () => {
           state.settings.currency = state.settings.currency === 'JPY' ? 'USD' : 'JPY';
           document.getElementById('btnCurrencyToggle').textContent = state.settings.currency === 'USD' ? '$ USD' : '¥ JPY';
-          openInfoSheet();
           renderAll();
           await pushToCloud(true);
         });
@@ -2295,7 +3373,7 @@
           await pushToCloud(true);
         });
 
-        // Cloud Config Actions
+        // Cloud Config
         document.getElementById('btnSaveCloudConfig').addEventListener('click', async () => {
           const url = document.getElementById('cloudUrl').value.trim();
           const token = document.getElementById('cloudToken').value.trim();
@@ -2309,21 +3387,15 @@
           state.cloudConfig = { url, token };
           saveLocal();
           const loaded = await pullFromCloud(false);
-          if (loaded && loaded.ok) {
-            showToast('クラウド接続に成功しました！');
-          } else {
-            showToast('接続できませんでした。URLとデプロイ権限を確認してください。', true);
-          }
+          if (loaded && loaded.ok) showToast('クラウド接続に成功しました！');
+          else showToast('接続できませんでした。URLとデプロイ権限を確認してください。', true);
         });
-
         document.getElementById('btnPullCloud').addEventListener('click', () => pullFromCloud(true));
 
         // Export / Import
         document.getElementById('btnExportJson').addEventListener('click', exportJson);
         document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
-        document.getElementById('btnImportJson').addEventListener('click', () => {
-          document.getElementById('importFileInput').click();
-        });
+        document.getElementById('btnImportJson').addEventListener('click', () => document.getElementById('importFileInput').click());
         document.getElementById('importFileInput').addEventListener('change', (e) => {
           const file = e.target.files[0];
           if (!file) return;
@@ -2336,7 +3408,6 @@
               state.subscriptions = list;
               if (parsed.settings && parsed.settings.currency) state.settings.currency = parsed.settings.currency;
               renderAll();
-              openInfoSheet();
               await pushToCloud(true);
               showToast(`${list.length}件のデータを読み込みました`);
             } catch (_) {
@@ -2350,17 +3421,16 @@
         // Keyboard navigation
         document.addEventListener('keydown', (e) => {
           if (document.querySelector('.sheet-backdrop.open')) {
-            if (e.key === 'Escape') {
-              closeSheet('editSheet');
-              closeSheet('infoSheet');
-            }
+            if (e.key === 'Escape') { closeSheet('editSheet'); closeSheet('infoSheet'); }
             return;
           }
-          if (e.key === 'ArrowRight') changeMonth(1);
-          if (e.key === 'ArrowLeft') changeMonth(-1);
+          if (state.activeView === 'calendar') {
+            if (e.key === 'ArrowRight') changeMonth(1);
+            if (e.key === 'ArrowLeft') changeMonth(-1);
+          }
         });
 
-        // Calendar Swipe Gestures (Left/Right or Up/Down on calendar)
+        // Calendar Swipe Gestures
         const stage = document.getElementById('calendarStage');
         let startX = 0, startY = 0;
         stage.addEventListener('touchstart', (e) => {
@@ -2370,16 +3440,12 @@
         stage.addEventListener('touchend', (e) => {
           const dx = e.changedTouches[0].clientX - startX;
           const dy = e.changedTouches[0].clientY - startY;
-          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) {
-            changeMonth(dx < 0 ? 1 : -1);
-          } else if (dy < -54 && Math.abs(dy) > Math.abs(dx)) {
-            changeMonth(1);
-          }
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) changeMonth(dx < 0 ? 1 : -1);
+          else if (dy < -54 && Math.abs(dy) > Math.abs(dx)) changeMonth(1);
         }, { passive: true });
 
-        // Pull-to-refresh on mobile top scroll
-        let ptrStartY = 0;
-        let ptrActive = false;
+        // Pull-to-refresh
+        let ptrStartY = 0, ptrActive = false;
         const ptrEl = document.getElementById('ptrIndicator');
         window.addEventListener('touchstart', (e) => {
           if (window.scrollY <= 0 && !document.querySelector('.sheet-backdrop.open')) {
@@ -2389,8 +3455,7 @@
         }, { passive: true });
         window.addEventListener('touchmove', (e) => {
           if (!ptrActive) return;
-          const dist = e.touches[0].clientY - ptrStartY;
-          if (dist > 72 && (IS_GAS_HOSTED || state.cloudConfig.url)) {
+          if (e.touches[0].clientY - ptrStartY > 72 && (IS_GAS_HOSTED || state.cloudConfig.url)) {
             ptrEl.classList.add('visible');
           }
         }, { passive: true });
@@ -2411,11 +3476,8 @@
       bindEvents();
       renderAll();
 
-      if (IS_GAS_HOSTED || state.cloudConfig.url) {
-        pullFromCloud(false);
-      } else {
-        setSyncStatus('local');
-      }
+      if (IS_GAS_HOSTED || state.cloudConfig.url) pullFromCloud(false);
+      else setSyncStatus('local');
     })();
   </script>
 </body>
