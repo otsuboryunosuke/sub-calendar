@@ -563,9 +563,12 @@
     .calendar-stage {
       position: relative;
       padding-top: 14px;
-      perspective: 1450px;
+      perspective: 1180px;
+      -webkit-perspective: 1180px;
+      perspective-origin: 50% 42%;
       user-select: none;
-      touch-action: pan-y;
+      -webkit-user-select: none;
+      touch-action: none;
     }
     .paper-stack-2,
     .paper-stack-1 {
@@ -602,7 +605,7 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
-      z-index: 25;
+      z-index: 35;
       pointer-events: none;
     }
     .spiral-ring {
@@ -631,6 +634,7 @@
       z-index: 5;
       border-radius: var(--radius-card);
       transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
     }
 
     .calendar-page {
@@ -638,38 +642,121 @@
       border-radius: var(--radius-card);
       border: 1px solid var(--line);
       box-shadow: var(--shadow-card);
-      padding: 26px 16px 18px;
+      padding: 26px 16px 14px;
       position: relative;
-      transform-origin: top center;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
+      transform-origin: 50% 6px;
       will-change: transform, opacity;
       transform: translate3d(0, 0, 0);
     }
 
-    /* GPU-only lighting veil during page flip (no expensive box-shadow animation) */
+    /* Subtle bottom grip affordance hinting upward page peel */
+    .page-peel-grip {
+      width: 34px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: var(--line-strong);
+      margin: 10px auto 0;
+      opacity: 0.65;
+      transition: transform 160ms var(--ease-out), opacity 160ms ease;
+    }
+    .calendar-stage.is-dragging .page-peel-grip {
+      transform: scaleX(1.18);
+      opacity: 1;
+    }
+
+    /* Dynamic cast shadow on underneath page */
     .page-shade {
       position: absolute;
       inset: 0;
       border-radius: inherit;
-      background: linear-gradient(180deg, rgba(0, 0, 0, 0.14) 0%, rgba(0, 0, 0, 0.03) 45%, rgba(0, 0, 0, 0) 100%);
+      background: linear-gradient(180deg, rgba(14, 14, 20, 0.22) 0%, rgba(14, 14, 20, 0.10) 48%, rgba(14, 14, 20, 0.02) 100%);
       opacity: 0;
       pointer-events: none;
-      z-index: 8;
+      z-index: 12;
       will-change: opacity;
     }
 
-    /* Persistent reusable flip overlay layer */
-    .calendar-page.flip-layer {
+    /* True Double-Sided 3D Flipping Sheet hinged at Spiral Ring Axis */
+    .flip-sheet {
       position: absolute;
       inset: 0;
-      z-index: 18;
+      z-index: 22;
       pointer-events: none;
       display: none;
+      transform-origin: 50% 6px;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+    .flip-sheet.active {
+      display: block;
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-card);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       overflow: hidden;
     }
-    .calendar-page.flip-layer.active {
-      display: block;
+    .flip-front {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow-card);
+      padding: 26px 16px 14px;
+      transform: translateZ(0.6px);
+    }
+    .flip-front-shade {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(180deg, rgba(10, 10, 16, 0.02) 0%, rgba(10, 10, 16, 0.18) 100%);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .flip-back {
+      background: linear-gradient(180deg, #F6F7F9 0%, #ECEEF2 100%);
+      border: 1px solid var(--line);
+      box-shadow: 0 -12px 32px -12px rgba(20, 20, 23, 0.22);
+      transform: rotateX(180deg) translateZ(0.6px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 22px;
+    }
+    html[data-theme="dark"] .flip-back {
+      background: linear-gradient(180deg, #212128 0%, #17171C 100%);
+      box-shadow: 0 -14px 36px -12px rgba(0, 0, 0, 0.65);
+    }
+    .flip-back-shade {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.24) 0%, rgba(0, 0, 0, 0.04) 65%, rgba(0, 0, 0, 0) 100%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    .flip-back-holes {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 8px;
+      opacity: 0.22;
+    }
+    .flip-back-holes span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+    .flip-back-watermark {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      opacity: 0.35;
     }
 
     .cal-header {
@@ -1972,22 +2059,35 @@
                       </div>
                     </div>
                   </div>
+                  <div class="page-peel-grip" aria-hidden="true" title="下から上にスワイプして次の月へ"></div>
                 </div>
 
-                <!-- Reusable GPU Flip Overlay Layer (Zero DOM Cloning Jank) -->
-                <div id="calendarFlipLayer" class="calendar-page flip-layer" aria-hidden="true">
-                  <div id="flipLayerShade" class="page-shade"></div>
-                  <div class="cal-header">
-                    <div class="cal-month-label"></div>
-                    <div class="cal-nav">
-                      <span class="cal-nav-btn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
-                      <span class="cal-nav-btn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                <!-- True Double-Sided 3D Flip Sheet (Front: Calendar Page / Back: Matte Paper) -->
+                <div id="calendarFlipSheet" class="flip-sheet" aria-hidden="true">
+                  <div id="flipFrontFace" class="flip-face flip-front">
+                    <div id="flipFrontShade" class="flip-front-shade"></div>
+                    <div class="cal-header">
+                      <div class="cal-month-label"></div>
+                      <div class="cal-nav">
+                        <span class="cal-nav-btn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>
+                        <span class="cal-nav-btn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>
+                      </div>
                     </div>
+                    <div class="cal-weekdays">
+                      <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                    </div>
+                    <div class="cal-grid"></div>
+                    <div class="page-peel-grip"></div>
                   </div>
-                  <div class="cal-weekdays">
-                    <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                  <div class="flip-face flip-back">
+                    <div id="flipBackShade" class="flip-back-shade"></div>
+                    <div class="flip-back-holes">
+                      <span></span><span></span><span></span><span></span><span></span>
+                      <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <div class="flip-back-watermark">SUBSCRIPTIONS</div>
+                    <div style="height:8px;"></div>
                   </div>
-                  <div class="cal-grid"></div>
                 </div>
               </div>
             </div>
@@ -3159,92 +3259,217 @@
       }
 
       // ==========================================
-      // Silky GPU-Composited Page Flip (Interruptible WAAPI + Swipe Drag)
+      // Physics-Driven Double-Sided 3D Spiral Page Peel Engine
+      // Supports:
+      //  1) Direct 1:1 upward drag (bottom -> top = next month)
+      //  2) Direct 1:1 downward drag (top -> bottom = prev month)
+      //  3) Instant interruptible < / > button & keyboard flips
       // ==========================================
-      let activeFlipAnim = null;
-      let activeShadeAnim = null;
+      const FLIP_MAX_DEG = 172;
+      const flipCtrl = {
+        rafId: 0,
+        active: false,
+        dragging: false,
+        angle: 0,
+        dir: 0, // +1 = next month (peeling current page up), -1 = prev month (lowering prev page down)
+        targetYear: now.getFullYear(),
+        targetMonth: now.getMonth(),
+        baseYear: now.getFullYear(),
+        baseMonth: now.getMonth(),
+        commitOnFinish: false
+      };
 
-      function cancelActiveFlip() {
-        if (activeFlipAnim) { activeFlipAnim.cancel(); activeFlipAnim = null; }
-        if (activeShadeAnim) { activeShadeAnim.cancel(); activeShadeAnim = null; }
-        const flipLayer = document.getElementById('calendarFlipLayer');
-        flipLayer.classList.remove('active');
-        flipLayer.style.transform = '';
-        flipLayer.style.opacity = '';
+      function applyFlipAngle(deg) {
+        const clamped = Math.max(0, Math.min(FLIP_MAX_DEG, deg));
+        flipCtrl.angle = clamped;
+
+        const sheet = document.getElementById('calendarFlipSheet');
+        const underPage = document.getElementById('calendarPage');
+        const underShade = document.getElementById('underPageShade');
+        const frontShade = document.getElementById('flipFrontShade');
+        const backShade = document.getElementById('flipBackShade');
+
+        const rad = (clamped * Math.PI) / 180;
+        const p = clamped / FLIP_MAX_DEG; // 0 (closed) -> 1 (fully flipped behind rings)
+
+        // Subtle lift as page rotates past vertical, then softly fade out behind rings (>122 deg) so odometer stays crisp
+        const liftY = -Math.sin(rad) * 5;
+        let sheetOpacity = 1;
+        if (clamped > 122) {
+          sheetOpacity = Math.max(0, 1 - (clamped - 122) / (FLIP_MAX_DEG - 122));
+        }
+
+        sheet.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) rotateX(${clamped.toFixed(2)}deg)`;
+        sheet.style.opacity = sheetOpacity.toFixed(3);
+
+        // Underneath page depth: subtle scale reveal + cast shadow that clears as top sheet lifts
+        const underScale = 0.986 + 0.014 * Math.min(1, p * 1.4);
+        underPage.style.transform = `scale(${underScale.toFixed(4)})`;
+        underShade.style.opacity = Math.max(0, (1 - p * 1.35) * 0.9).toFixed(3);
+
+        // Front face shading intensifies as page tilts toward 90 deg
+        const frontDark = clamped <= 90 ? Math.sin(rad) * 0.72 : 0.72;
+        frontShade.style.opacity = frontDark.toFixed(3);
+
+        // Back face shading lightens after crossing 90 deg
+        const backDark = clamped > 90 ? Math.sin(rad) * 0.65 : 0.65;
+        backShade.style.opacity = backDark.toFixed(3);
+      }
+
+      function resetFlipVisuals() {
+        if (flipCtrl.rafId) {
+          cancelAnimationFrame(flipCtrl.rafId);
+          flipCtrl.rafId = 0;
+        }
+        const sheet = document.getElementById('calendarFlipSheet');
+        const underPage = document.getElementById('calendarPage');
+        const stage = document.getElementById('calendarStage');
+
+        sheet.classList.remove('active');
+        sheet.style.transform = '';
+        sheet.style.opacity = '';
+        underPage.style.transform = 'translate3d(0, 0, 0)';
         document.getElementById('underPageShade').style.opacity = '0';
+        document.getElementById('flipFrontShade').style.opacity = '0';
+        document.getElementById('flipBackShade').style.opacity = '0';
+        stage.classList.remove('is-dragging');
+
+        flipCtrl.active = false;
+        flipCtrl.dragging = false;
+        flipCtrl.dir = 0;
+        flipCtrl.commitOnFinish = false;
+      }
+
+      function settleActiveFlipImmediately() {
+        if (!flipCtrl.active) return;
+        const page = document.getElementById('calendarPage');
+        if (flipCtrl.commitOnFinish) {
+          state.year = flipCtrl.targetYear;
+          state.month = flipCtrl.targetMonth;
+          state.expandedGroups.clear();
+          renderCalendarGrid(page, state.year, state.month, true);
+        } else {
+          renderCalendarGrid(page, flipCtrl.baseYear, flipCtrl.baseMonth, true);
+        }
+        resetFlipVisuals();
+      }
+
+      function prepareFlipLayers(dir) {
+        const page = document.getElementById('calendarPage');
+        const frontFace = document.getElementById('flipFrontFace');
+        const sheet = document.getElementById('calendarFlipSheet');
+
+        flipCtrl.baseYear = state.year;
+        flipCtrl.baseMonth = state.month;
+        const targetDate = new Date(state.year, state.month + dir, 1);
+        flipCtrl.targetYear = targetDate.getFullYear();
+        flipCtrl.targetMonth = targetDate.getMonth();
+        flipCtrl.dir = dir;
+        flipCtrl.active = true;
+
+        if (dir > 0) {
+          // Next month: OLD page is on the top peeling sheet, NEW page sits waiting underneath!
+          renderCalendarGrid(frontFace, flipCtrl.baseYear, flipCtrl.baseMonth, false);
+          renderCalendarGrid(page, flipCtrl.targetYear, flipCtrl.targetMonth, true);
+          sheet.classList.add('active');
+          applyFlipAngle(0);
+        } else {
+          // Prev month: OLD page stays underneath, NEW (previous) page lowers down from behind rings!
+          renderCalendarGrid(frontFace, flipCtrl.targetYear, flipCtrl.targetMonth, false);
+          sheet.classList.add('active');
+          applyFlipAngle(FLIP_MAX_DEG);
+        }
+      }
+
+      function animateFlipTo(targetDeg, durationMs, commit, onDone) {
+        if (flipCtrl.rafId) {
+          cancelAnimationFrame(flipCtrl.rafId);
+          flipCtrl.rafId = 0;
+        }
+        flipCtrl.commitOnFinish = commit;
+
+        const startDeg = flipCtrl.angle;
+        const deltaDeg = targetDeg - startDeg;
+        if (Math.abs(deltaDeg) < 0.5 || REDUCED_MOTION) {
+          finalizeFlip(commit);
+          if (onDone) onDone();
+          return;
+        }
+
+        const startTime = performance.now();
+        // Smooth physical paper deceleration curve (quintic ease-out for crisp landing)
+        const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+        const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+
+        const step = (nowTs) => {
+          const rawT = Math.min(1, (nowTs - startTime) / durationMs);
+          // For button clicks (full sweep), gentle start + crisp finish; for drag release, immediate ease-out
+          const eased = (Math.abs(deltaDeg) > 140)
+            ? (rawT < 0.25 ? easeInOutSine(rawT * 2) * 0.5 : 0.5 + easeOutCubic((rawT - 0.25) / 0.75) * 0.5)
+            : easeOutCubic(rawT);
+
+          applyFlipAngle(startDeg + deltaDeg * eased);
+
+          if (rawT < 1) {
+            flipCtrl.rafId = requestAnimationFrame(step);
+          } else {
+            flipCtrl.rafId = 0;
+            finalizeFlip(commit);
+            if (onDone) onDone();
+          }
+        };
+        flipCtrl.rafId = requestAnimationFrame(step);
+      }
+
+      function finalizeFlip(commit) {
+        const page = document.getElementById('calendarPage');
+        if (commit) {
+          state.year = flipCtrl.targetYear;
+          state.month = flipCtrl.targetMonth;
+          state.expandedGroups.clear();
+          // For backward flip, swap the revealed page cleanly right as sheet lands at 0 deg (pixel-identical)
+          if (flipCtrl.dir < 0) {
+            renderCalendarGrid(page, state.year, state.month, true);
+          }
+          resetFlipVisuals();
+          requestAnimationFrame(() => renderHeroAndList());
+        } else {
+          // Cancelled drag: restore underneath page if it was pre-rendered for next month
+          if (flipCtrl.dir > 0) {
+            renderCalendarGrid(page, flipCtrl.baseYear, flipCtrl.baseMonth, true);
+          }
+          resetFlipVisuals();
+        }
       }
 
       function changeMonth(delta) {
         if (!delta) return;
         closeDayPopover(true);
-        cancelActiveFlip();
+        settleActiveFlipImmediately();
         playFlipSound();
 
-        const oldYear = state.year;
-        const oldMonth = state.month;
-        const nextDate = new Date(state.year, state.month + delta, 1);
-        state.year = nextDate.getFullYear();
-        state.month = nextDate.getMonth();
-        state.expandedGroups.clear();
-
-        const page = document.getElementById('calendarPage');
-        const flipLayer = document.getElementById('calendarFlipLayer');
-        const underShade = document.getElementById('underPageShade');
-
-        if (REDUCED_MOTION || typeof flipLayer.animate !== 'function') {
-          renderCalendarGrid(page, state.year, state.month, true);
-          requestAnimationFrame(() => renderHeroAndList());
+        if (REDUCED_MOTION) {
+          const nextDate = new Date(state.year, state.month + delta, 1);
+          state.year = nextDate.getFullYear();
+          state.month = nextDate.getMonth();
+          state.expandedGroups.clear();
+          renderCalendarView();
           return;
         }
 
-        const duration = 270;
-        const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+        prepareFlipLayers(delta > 0 ? 1 : -1);
+        // Update hero/list slightly ahead so odometer rolls in harmony with the page turn
+        const nextDate = new Date(flipCtrl.targetYear, flipCtrl.targetMonth, 1);
+        const targetDeg = delta > 0 ? FLIP_MAX_DEG : 0;
+        const duration = delta > 0 ? 370 : 350;
 
-        if (delta > 0) {
-          // Forward: Render OLD month on top flip layer, NEW month underneath, peel old page UP smoothly
-          renderCalendarGrid(flipLayer, oldYear, oldMonth, false);
-          renderCalendarGrid(page, state.year, state.month, true);
-          flipLayer.classList.add('active');
-
-          activeFlipAnim = flipLayer.animate([
-            { transform: 'rotateX(0deg) translate3d(0, 0, 0)', opacity: 1 },
-            { transform: 'rotateX(48deg) translate3d(0, -4px, 0)', opacity: 0.92, offset: 0.55 },
-            { transform: 'rotateX(88deg) translate3d(0, -10px, 0)', opacity: 0 }
-          ], { duration, easing: ease, fill: 'forwards' });
-
-          activeShadeAnim = underShade.animate([
-            { opacity: 0.85 },
-            { opacity: 0 }
-          ], { duration, easing: 'ease-out', fill: 'forwards' });
-        } else {
-          // Backward: Keep OLD month visible underneath, drop NEW month DOWN onto spiral rings
-          renderCalendarGrid(flipLayer, state.year, state.month, false);
-          flipLayer.classList.add('active');
-
-          activeFlipAnim = flipLayer.animate([
-            { transform: 'rotateX(86deg) translate3d(0, -10px, 0)', opacity: 0 },
-            { transform: 'rotateX(22deg) translate3d(0, -2px, 0)', opacity: 0.95, offset: 0.55 },
-            { transform: 'rotateX(0deg) translate3d(0, 0, 0)', opacity: 1 }
-          ], { duration, easing: ease, fill: 'forwards' });
-
-          activeShadeAnim = underShade.animate([
-            { opacity: 0 },
-            { opacity: 0.7 }
-          ], { duration, easing: 'ease-in', fill: 'forwards' });
-
-          // Swap underneath grid cleanly right when landing completes
-          activeFlipAnim.onfinish = () => {
-            renderCalendarGrid(page, state.year, state.month, true);
-            cancelActiveFlip();
-          };
-        }
-
-        if (delta > 0) {
-          activeFlipAnim.onfinish = () => { cancelActiveFlip(); };
-        }
-
-        // Defer hero/list update by 1 frame so frame 0 of GPU flip is never blocked!
+        // Pre-animate odometer & list on next frame for synchronized tactile feel
+        state.year = nextDate.getFullYear();
+        state.month = nextDate.getMonth();
+        state.expandedGroups.clear();
         requestAnimationFrame(() => renderHeroAndList());
+
+        animateFlipTo(targetDeg, duration, true);
       }
 
       // ==========================================
@@ -4432,60 +4657,159 @@
             return;
           }
           if (state.activeView === 'calendar') {
-            if (e.key === 'ArrowRight') changeMonth(1);
-            if (e.key === 'ArrowLeft') changeMonth(-1);
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp') changeMonth(1);
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') changeMonth(-1);
           }
         });
 
-        // Direct-Manipulation Tactile Swipe on Calendar (Rubber-band tilt + commit)
+        // Direct 1:1 Vertical Peel Gesture on Calendar (Bottom -> Top = Next Month, Top -> Bottom = Prev Month)
         const stage = document.getElementById('calendarStage');
-        const mainPage = document.getElementById('calendarPage');
-        let swipeStartX = 0, swipeStartY = 0, swipeLocked = null;
+        let dragPointerId = null;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragLastY = 0;
+        let dragLastTime = 0;
+        let dragVelocityY = 0; // px per ms (negative = upward flick)
+        let dragMode = null;   // null | 'peel' | 'ignore'
+        let suppressNextClick = false;
 
-        stage.addEventListener('touchstart', (e) => {
-          if (state.popoverDay !== null) return;
-          swipeStartX = e.touches[0].clientX;
-          swipeStartY = e.touches[0].clientY;
-          swipeLocked = null;
-          mainPage.style.transition = '';
-        }, { passive: true });
-
-        stage.addEventListener('touchmove', (e) => {
-          if (state.popoverDay !== null) return;
-          const dx = e.touches[0].clientX - swipeStartX;
-          const dy = e.touches[0].clientY - swipeStartY;
-          if (swipeLocked === null && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
-            swipeLocked = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        stage.addEventListener('click', (e) => {
+          if (suppressNextClick) {
+            e.stopPropagation();
+            e.preventDefault();
+            suppressNextClick = false;
           }
-          if (swipeLocked === 'x') {
-            // Subtle damped physical tilt following the finger (feels silky, zero stickiness)
-            const clamped = Math.max(-42, Math.min(42, dx * 0.28));
-            const liftAngle = Math.min(10, Math.abs(clamped) * 0.22);
-            mainPage.style.transform = `translate3d(${clamped}px, 0, 0) rotateX(${liftAngle}deg)`;
-          }
-        }, { passive: true });
+        }, true);
 
-        stage.addEventListener('touchend', (e) => {
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
           if (state.popoverDay !== null) return;
-          const dx = e.changedTouches[0].clientX - swipeStartX;
-          const dy = e.changedTouches[0].clientY - swipeStartY;
+          if (e.target.closest('.cal-nav-btn') || e.target.closest('#dayPopover')) return;
 
-          mainPage.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
-          mainPage.style.transform = 'translate3d(0, 0, 0)';
-          setTimeout(() => { mainPage.style.transition = ''; }, 190);
-
-          if (swipeLocked === 'x' && Math.abs(dx) > 46) {
-            changeMonth(dx < 0 ? 1 : -1);
-          } else if (swipeLocked === 'y' && dy < -56 && Math.abs(dy) > Math.abs(dx)) {
-            changeMonth(1);
+          // If an animation was mid-flight, settle it cleanly before starting a fresh drag
+          if (flipCtrl.active && !flipCtrl.dragging) {
+            settleActiveFlipImmediately();
           }
-          swipeLocked = null;
-        }, { passive: true });
 
-        // Pull-to-refresh
+          dragPointerId = e.pointerId;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          dragLastY = e.clientY;
+          dragLastTime = performance.now();
+          dragVelocityY = 0;
+          dragMode = null;
+        });
+
+        stage.addEventListener('pointermove', (e) => {
+          if (dragPointerId === null || e.pointerId !== dragPointerId) return;
+
+          const dx = e.clientX - dragStartX;
+          const dy = e.clientY - dragStartY;
+          const nowTs = performance.now();
+          const dt = Math.max(1, nowTs - dragLastTime);
+          dragVelocityY = 0.6 * dragVelocityY + 0.4 * ((e.clientY - dragLastY) / dt);
+          dragLastY = e.clientY;
+          dragLastTime = nowTs;
+
+          if (dragMode === null) {
+            if (Math.abs(dy) < 9 && Math.abs(dx) < 9) return;
+            // Lock onto vertical peel if movement is primarily vertical
+            if (Math.abs(dy) >= Math.abs(dx) * 0.85) {
+              dragMode = 'peel';
+              flipCtrl.dragging = true;
+              stage.classList.add('is-dragging');
+              try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+              // dy < 0 (bottom -> top) = next month (+1); dy > 0 (top -> bottom) = prev month (-1)
+              prepareFlipLayers(dy < 0 ? 1 : -1);
+            } else {
+              dragMode = 'ignore';
+              return;
+            }
+          }
+
+          if (dragMode !== 'peel') return;
+          e.preventDefault();
+
+          const cardH = Math.max(240, document.getElementById('calendarPage').offsetHeight || 340);
+          const travelPx = cardH * 0.72; // Full comfortable thumb travel distance
+
+          if (flipCtrl.dir > 0) {
+            // Bottom -> Top peel: dy is negative -> progress 0..1 -> angle 0..172 deg
+            const progress = Math.max(0, Math.min(1, (-dy) / travelPx));
+            applyFlipAngle(progress * FLIP_MAX_DEG);
+          } else {
+            // Top -> Bottom peel back: dy is positive -> progress 0..1 -> angle 172..0 deg
+            const progress = Math.max(0, Math.min(1, dy / travelPx));
+            applyFlipAngle((1 - progress) * FLIP_MAX_DEG);
+          }
+        });
+
+        const finishPeelDrag = (e) => {
+          if (dragPointerId === null || (e && e.pointerId !== dragPointerId)) return;
+          const wasPeeling = (dragMode === 'peel');
+          const pid = dragPointerId;
+          dragPointerId = null;
+          dragMode = null;
+
+          if (wasPeeling) {
+            try { stage.releasePointerCapture(pid); } catch (_) {}
+            stage.classList.remove('is-dragging');
+            flipCtrl.dragging = false;
+            suppressNextClick = true;
+            setTimeout(() => { suppressNextClick = false; }, 80);
+
+            const dir = flipCtrl.dir;
+            const curDeg = flipCtrl.angle;
+
+            if (dir > 0) {
+              // Commit to Next Month if peeled past 34 deg OR brisk upward flick
+              const shouldCommit = (curDeg >= 34) || (dragVelocityY < -0.35 && curDeg > 10);
+              if (shouldCommit) {
+                playFlipSound();
+                const remainingRatio = Math.max(0.18, (FLIP_MAX_DEG - curDeg) / FLIP_MAX_DEG);
+                const dur = Math.round(160 + remainingRatio * 180);
+                // Sync hero odometer right as release commits
+                state.year = flipCtrl.targetYear;
+                state.month = flipCtrl.targetMonth;
+                state.expandedGroups.clear();
+                requestAnimationFrame(() => renderHeroAndList());
+                animateFlipTo(FLIP_MAX_DEG, dur, true);
+              } else {
+                const dur = Math.round(140 + (curDeg / FLIP_MAX_DEG) * 140);
+                animateFlipTo(0, dur, false);
+              }
+            } else {
+              // Commit to Prev Month if lowered past (172 - 34) deg OR brisk downward flick
+              const pulledDeg = FLIP_MAX_DEG - curDeg;
+              const shouldCommit = (pulledDeg >= 34) || (dragVelocityY > 0.35 && pulledDeg > 10);
+              if (shouldCommit) {
+                playFlipSound();
+                const remainingRatio = Math.max(0.18, curDeg / FLIP_MAX_DEG);
+                const dur = Math.round(160 + remainingRatio * 180);
+                state.year = flipCtrl.targetYear;
+                state.month = flipCtrl.targetMonth;
+                state.expandedGroups.clear();
+                requestAnimationFrame(() => renderHeroAndList());
+                animateFlipTo(0, dur, true);
+              } else {
+                const dur = Math.round(140 + (pulledDeg / FLIP_MAX_DEG) * 140);
+                animateFlipTo(FLIP_MAX_DEG, dur, false);
+              }
+            }
+          }
+        };
+
+        stage.addEventListener('pointerup', finishPeelDrag);
+        stage.addEventListener('pointercancel', finishPeelDrag);
+
+        // Pull-to-refresh (strictly outside calendar card so downward peel-back never collides)
         let ptrStartY = 0, ptrActive = false;
         const ptrEl = document.getElementById('ptrIndicator');
         window.addEventListener('touchstart', (e) => {
+          if (e.target && e.target.closest && e.target.closest('#calendarStage')) {
+            ptrActive = false;
+            return;
+          }
           if (window.scrollY <= 0 && !document.querySelector('.sheet-backdrop.open') && state.popoverDay === null) {
             ptrStartY = e.touches[0].clientY;
             ptrActive = true;
